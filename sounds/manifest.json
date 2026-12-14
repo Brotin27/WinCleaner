@@ -1,0 +1,20 @@
+{
+  "glass": {
+    "scan": 1.31,
+    "clean": 1.43,
+    "done": 1.62,
+    "error": 1.35
+  },
+  "marimba": {
+    "scan": 1,
+    "clean": 1.07,
+    "done": 1.25,
+    "error": 1.26
+  },
+  "bubble": {
+    "scan": 1.06,
+    "clean": 1.2,
+    "done": 1.43,
+    "error": 1.23
+  }
+}

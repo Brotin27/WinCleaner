@@ -1,0 +1,8 @@
+# Git decides which files are text and stores them with LF line endings.
+# Windows PowerShell 5.1 and Windows Script Host run the scripts with LF or CRLF endings.
+* text=auto
+
+# Binary assets
+*.wav binary
+*.png binary
+*.ico binary

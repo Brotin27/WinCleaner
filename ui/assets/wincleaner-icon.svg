@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="tileGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3395FF" />
+      <stop offset="100%" stop-color="#0066E6" />
+    </linearGradient>
+  </defs>
+
+  <!-- Continuous-corner squircle tile (232x232 inset by 12px) -->
+  <path
+    d="M 128,12
+       C 178.6,12 201.2,12.8 217.1,23.3
+       C 230.1,31.9 239.7,43.2 242.4,59.3
+       C 244,69.5 244,88.4 244,128
+       C 244,167.6 244,186.5 242.4,196.7
+       C 239.7,212.8 230.1,224.1 217.1,232.7
+       C 201.2,243.2 178.6,244 128,244
+       C 77.4,244 54.8,243.2 38.9,232.7
+       C 25.9,224.1 16.3,212.8 13.6,196.7
+       C 12,186.5 12,167.6 12,128
+       C 12,88.4 12,69.5 13.6,59.3
+       C 16.3,43.2 25.9,31.9 38.9,23.3
+       C 54.8,12.8 77.4,12 128,12 Z"
+    fill="url(#tileGradient)"
+  />
+
+  <!-- Layer 1: Filled top rhombus (diamond) -->
+  <polygon
+    points="128,64 190,95 128,126 66,95"
+    fill="#FFFFFF"
+    opacity="1"
+  />
+
+  <!-- Layer 2: Open chevron below top rhombus -->
+  <polyline
+    points="66,116 128,147 190,116"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="16"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity="0.90"
+  />
+
+  <!-- Layer 3: Open chevron below second layer -->
+  <polyline
+    points="66,145 128,176 190,145"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="16"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity="0.72"
+  />
+</svg>

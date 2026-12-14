@@ -1,0 +1,28 @@
+{
+  "name": "wincleaner",
+  "version": "1.0.0",
+  "description": "Windows cleanup app for temporary files, browser and app caches, with a schedule, per-file logs and run history.",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "author": "Brotin Halder",
+  "homepage": "https://github.com/Brotin27/WinCleaner#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Brotin27/WinCleaner.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Brotin27/WinCleaner/issues"
+  },
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build:icons": "node scripts/build-icons.js",
+    "build:sounds": "node scripts/generate-sounds.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "win32"
+  ]
+}

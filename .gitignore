@@ -1,0 +1,22 @@
+# Written by WinCleaner while it runs. These belong to the person using it
+# (settings, run history, logs, app list) and are never uploaded.
+/config.json
+/config.json.*
+/history.json
+/history.json.*
+/logs/
+/cache/
+/.edge-profile/
+/.wincleaner-instance.json
+*.tmp
+
+# Tools and editors
+/.kombai/
+/.vscode/
+/.idea/
+/node_modules/
+npm-debug.log*
+
+# Windows
+Thumbs.db
+desktop.ini

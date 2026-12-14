@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <!--TOKEN-->
+  <title>WinCleaner</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/wincleaner-icon-32.svg" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <!--ICONS-->
+  <div class="wc" id="app" data-theme="light">
+    <aside class="sb">
+      <div class="sb-head">
+        <img id="appIcon" src="/assets/wincleaner-icon-32.svg" alt="" width="28" height="28" />
+        <span>WinCleaner</span>
+      </div>
+      <nav class="sb-nav" aria-label="Sections">
+        <button class="sb-item" type="button" data-nav="cleanup" aria-current="page">
+          <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-hard-drive" /></svg></span><span>Cleanup</span>
+        </button>
+        <button class="sb-item" type="button" data-nav="apps">
+          <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-app-window" /></svg></span><span>Installed apps</span>
+        </button>
+        <button class="sb-item" type="button" data-nav="schedule">
+          <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-calendar-clock" /></svg></span><span>Schedule</span>
+        </button>
+        <button class="sb-item" type="button" data-nav="history">
+          <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-history" /></svg></span><span>Run history</span>
+        </button>
+      </nav>
+      <div class="sb-status" aria-live="polite">
+        <div class="sb-status-title"><span class="dot" id="sbDot"></span><span id="sbTitle">Checking schedule</span></div>
+        <div class="sb-status-sub" id="sbSub"></div>
+        <div class="sb-status-next" id="sbNext" hidden><span>Next run</span><span id="sbNextVal"></span></div>
+      </div>
+    </aside>
+
+    <main class="pane">
+      <header class="pane-head">
+        <div class="ph-l">
+          <button class="back" id="bBack" type="button" aria-label="Back to Run history" hidden>
+            <svg class="i" aria-hidden="true"><use href="#i-chevron-left" /></svg>
+          </button>
+          <h1 id="pTitle">Cleanup</h1>
+        </div>
+        <div class="tools">
+          <button class="tool" id="tSound" type="button" aria-pressed="true">
+            <span class="ic"><svg class="i" aria-hidden="true"><use id="tSoundI" href="#i-volume-2" /></svg></span><span id="tSoundL">Sound on</span>
+          </button>
+          <button class="tool" id="tAdmin" type="button" hidden>
+            <span class="ic shield" id="tAdminIc"><svg class="i" aria-hidden="true"><use id="tAdminI" href="#i-shield" /></svg></span><span class="spin mini" id="tAdminSpin" hidden></span><span id="tAdminL">Admin mode</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Cleanup -->
+      <div class="pane-body t3" id="vMain">
+        <div class="lc">
+          <section class="gh" id="gh" aria-label="Run status">
+            <div class="gh-top">
+              <span class="gh-state"><span class="spin" id="gSpin" hidden></span><span class="ic" id="gIc"></span><span id="gTxt">Loading</span></span>
+              <span class="gh-aside tnum" id="gEl"></span>
+            </div>
+            <div class="gh-mid">
+              <div class="gh-num tnum" id="gNum"><span class="n" id="gN">0</span><span class="u" id="gU">KB</span><span class="lbl" id="gL"></span></div>
+              <div class="gh-act" id="gAct"></div>
+            </div>
+            <div class="gh-bot">
+              <div class="track" id="gTrack"><span id="gFill"></span></div>
+              <span class="tnum" id="gPT"></span>
+            </div>
+          </section>
+          <ul class="list" id="tList" role="listbox" aria-label="Cleanup locations"></ul>
+        </div>
+
+        <section class="dp" id="dp" aria-labelledby="dT">
+          <div class="dh">
+            <div class="gwrap">
+              <svg class="ringb" id="dRingSvg" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="29" fill="none" stroke="var(--fill-tertiary)" stroke-width="3"></circle>
+                <circle id="dRing" cx="32" cy="32" r="29" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="182.2" transform="rotate(-90 32 32)"></circle>
+              </svg>
+              <div id="dGl"></div>
+            </div>
+            <div class="dh-main">
+              <h2 class="dh-t" id="dT"></h2>
+              <div class="dh-p" id="dP"></div>
+              <div class="dh-l">
+                <span id="dPerm"></span>
+                <button class="plain" id="bOpen" type="button"><svg class="i" aria-hidden="true"><use href="#i-external-link" /></svg>Open in Explorer</button>
+              </div>
+            </div>
+            <div class="dh-n" id="dNum">
+              <div class="nn tnum"><span class="n" id="dN">0</span><span class="u" id="dU">KB</span></div>
+              <div class="s tnum" id="dS"></div>
+            </div>
+          </div>
+
+          <div class="dctl">
+            <div class="segc" id="dTab" role="tablist" aria-label="Location details">
+              <button type="button" role="tab" data-t="log" aria-selected="true" aria-controls="dLog">Log</button>
+              <button type="button" role="tab" data-t="scope" aria-selected="false" aria-controls="dScope">Scope</button>
+            </div>
+            <span class="cnt2 tnum" id="dCount"></span>
+            <label class="popup" id="dFw">
+              <select id="dF" aria-label="Filter records"></select>
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down" /></svg></span>
+            </label>
+          </div>
+
+          <div class="dlog" id="dLog" role="tabpanel">
+            <div class="dlog-head" aria-hidden="true"><span>Time</span><span>File</span><span class="r">Size</span><span>Result</span></div>
+            <div class="dlog-body" id="lgBody" role="list" aria-label="File records">
+              <div class="lg-empty" id="lgEmpty" hidden></div>
+            </div>
+          </div>
+          <div class="dscope" id="dScope" role="tabpanel" hidden></div>
+          <div class="dft" id="dFt"></div>
+        </section>
+      </div>
+
+      <!-- Installed apps -->
+      <div class="pane-body ia" id="vApps" hidden>
+        <div class="ia-tb">
+          <label class="ia-search">
+            <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-search" /></svg></span>
+            <input type="text" id="iaQ" placeholder="Search by name or publisher" aria-label="Search apps by name or publisher" aria-controls="iaList" autocomplete="off" spellcheck="false" />
+            <button class="ia-clear" id="iaQx" type="button" aria-label="Clear search" hidden><svg class="i" aria-hidden="true"><use href="#i-x" /></svg></button>
+          </label>
+          <span class="ia-disc" id="iaDisc"></span>
+          <button class="btn btn-gray btn-sm" id="iaScan" type="button">Scan apps</button>
+        </div>
+
+        <div class="ia-ws">
+          <section class="ia-pk list" aria-label="Installed apps">
+            <div class="ia-pk-head">
+              <span class="tnum" id="iaCount"></span>
+              <label class="popup">
+                <select id="iaFilter" aria-label="Show apps">
+                  <option value="all">All apps</option>
+                  <option value="added">Added to cleanup</option>
+                </select>
+                <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down" /></svg></span>
+              </label>
+            </div>
+            <ul class="ia-pk-body" id="iaList" role="listbox" aria-label="Apps"></ul>
+            <div class="ia-none" id="iaNone" hidden></div>
+          </section>
+
+          <section class="ia-insp" aria-labelledby="iaName">
+            <div class="ia-blank" id="iaBlank"></div>
+            <div class="ia-body" id="iaBody" hidden>
+              <div class="ia-head">
+                <div class="gwrap">
+                  <svg class="ringb" id="iaRing" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle cx="32" cy="32" r="29" fill="none" stroke="var(--fill-tertiary)" stroke-width="3"></circle>
+                    <circle id="iaArc" cx="32" cy="32" r="29" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="182.2" transform="rotate(-90 32 32)"></circle>
+                  </svg>
+                  <span id="iaIcon"></span>
+                </div>
+                <div class="ia-id">
+                  <h2 class="dh-t" id="iaName"></h2>
+                  <div class="ia-meta"><span id="iaPub"></span><span class="tnum" id="iaVer"></span></div>
+                  <div class="ia-size">
+                    <span class="ia-inst"><span class="k">Installed size</span> <span class="tnum" id="iaInst"></span></span>
+                    <button class="plain" id="iaInfo" type="button"><svg class="i" aria-hidden="true"><use href="#i-info" /></svg>App info</button>
+                  </div>
+                </div>
+                <div class="dh-n" id="iaSel">
+                  <div class="nn tnum"><span class="n" id="iaSelN">0</span><span class="u" id="iaSelU">KB</span></div>
+                  <div class="s">Selected for cleanup</div>
+                </div>
+              </div>
+
+              <div class="ia-mid">
+                <div class="ia-rail" id="iaCats" role="group" aria-label="Cleanup categories">
+                  <div class="ia-cat" data-cat="cache">
+                    <input class="ia-cb" type="checkbox" aria-label="Include Cache in cleanup" />
+                    <button class="ia-cat-b" type="button" aria-controls="iaFp" aria-current="false"><span class="ia-cat-t">Cache</span><span class="ia-cat-v tnum"></span><span class="ia-cat-s tnum"></span></button>
+                  </div>
+                  <div class="ia-cat" data-cat="logs">
+                    <input class="ia-cb" type="checkbox" aria-label="Include Logs in cleanup" />
+                    <button class="ia-cat-b" type="button" aria-controls="iaFp" aria-current="false"><span class="ia-cat-t">Logs</span><span class="ia-cat-v tnum"></span><span class="ia-cat-s tnum"></span></button>
+                  </div>
+                  <div class="ia-cat" data-cat="crash">
+                    <input class="ia-cb" type="checkbox" aria-label="Include Crash reports in cleanup" />
+                    <button class="ia-cat-b" type="button" aria-controls="iaFp" aria-current="false"><span class="ia-cat-t">Crash reports</span><span class="ia-cat-v tnum"></span><span class="ia-cat-s tnum"></span></button>
+                  </div>
+                  <div class="ia-cat" data-cat="temp">
+                    <input class="ia-cb" type="checkbox" aria-label="Include Temp files in cleanup" />
+                    <button class="ia-cat-b" type="button" aria-controls="iaFp" aria-current="false"><span class="ia-cat-t">Temp files</span><span class="ia-cat-v tnum"></span><span class="ia-cat-s tnum"></span></button>
+                  </div>
+                  <div class="ia-rail-ft">
+                    <span class="tnum" id="iaChecked"></span>
+                    <button class="plain" id="iaRecheck" type="button">Check again</button>
+                    <span class="ia-run" id="iaRun" hidden><span class="dot"></span>Running</span>
+                  </div>
+                </div>
+
+                <section class="ia-fp" id="iaFp" aria-labelledby="iaFpT">
+                  <div class="ia-fp-h">
+                    <div class="ia-fp-l1"><h3 id="iaFpT"></h3><span class="tnum" id="iaFpV"></span></div>
+                    <div class="ia-fp-l2 tnum" id="iaFpS"></div>
+                  </div>
+                  <div class="ia-fp-b" id="iaFolders" role="list" aria-labelledby="iaFpT" tabindex="-1"></div>
+                </section>
+              </div>
+
+              <div class="ia-save">
+                <div class="ia-save-m">
+                  <div class="ia-save-t tnum" id="iaSaveT"></div>
+                  <div class="ia-save-s" id="iaSaveS"></div>
+                </div>
+                <button class="btn btn-filled" id="iaSave" type="button">Add to cleanup</button>
+              </div>
+
+              <div class="ia-data">
+                <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-database" /></svg></span>
+                <span class="ia-data-t">App data</span>
+                <span class="ia-data-v tnum" id="iaDataV"></span>
+                <button class="btn btn-gray btn-sm" id="iaData" type="button">Review app data</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Schedule -->
+      <div class="pane-body sched" id="vSched" hidden>
+        <ul class="list">
+          <li class="srow tall">
+            <div>
+              <div class="srow-title">Enable automatic cleanup</div>
+              <div class="srow-sub">Runs silently without opening Win+R</div>
+            </div>
+            <label class="switch"><input type="checkbox" role="switch" id="cSchedule" aria-label="Enable automatic cleanup" /><span></span></label>
+          </li>
+          <li class="srow" id="rowType">
+            <div class="srow-title">Trigger frequency</div>
+            <label class="popup lg">
+              <select id="cType" aria-label="Trigger frequency">
+                <option value="logon_and_daily">Startup and daily</option>
+                <option value="logon">Every startup</option>
+                <option value="daily">Daily at a fixed time</option>
+                <option value="hourly_4">Every 4 hours</option>
+              </select>
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down" /></svg></span>
+            </label>
+          </li>
+          <li class="srow" id="rowTime">
+            <div class="srow-title">Daily run time</div>
+            <label class="popup time"><input type="time" id="cTime" aria-label="Daily run time" value="12:00" /></label>
+          </li>
+        </ul>
+
+        <section>
+          <div class="group-head"><h2>Notifications</h2></div>
+          <ul class="list">
+            <li class="srow tall">
+              <div>
+                <div class="srow-title">Corner toast popup</div>
+                <div class="srow-sub">Shows space freed after each background run</div>
+              </div>
+              <label class="switch"><input type="checkbox" role="switch" id="cToast" aria-label="Corner toast popup" /><span></span></label>
+            </li>
+            <li>
+              <button class="srow tall" id="bSounds" type="button">
+                <span class="srow-text">
+                  <span class="srow-title">Sounds</span>
+                  <span class="srow-sub">Scan started, cleanup started, completed and error</span>
+                </span>
+                <span class="srow-val"><span id="cSoundsVal" class="tnum"></span><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-chevron-right" /></svg></span></span>
+              </button>
+            </li>
+            <li>
+              <button class="srow" id="bToast" type="button"><span class="srow-action">Preview toast</span></button>
+            </li>
+          </ul>
+        </section>
+
+        <div class="actions">
+          <p class="actions-note" id="schedNote">Administrator approval is needed once to register a highest-privilege task for Windows temp, Prefetch and Windows Update cache.</p>
+          <button class="btn btn-filled" id="bApply" type="button">
+            <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-shield" /></svg></span><span>Save and apply schedule</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Run history -->
+      <div class="pane-body hist" id="vHist" hidden>
+        <div class="ht" id="ht">
+          <div class="ht-head" aria-hidden="true">
+            <span>Mode</span><span>Started</span><span class="r">Files</span><span class="r">Freed</span><span class="r">Exceptions</span><span></span>
+          </div>
+          <div class="ht-rows" id="htRows"></div>
+        </div>
+      </div>
+
+      <div class="notice" id="notice" role="status" aria-live="polite" hidden>
+        <span class="ic"><svg class="i" aria-hidden="true"><use id="noticeI" href="#i-circle-check" /></svg></span><span id="noticeT"></span>
+      </div>
+      <div class="sr-only" id="srStatus" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- Sheets -->
+    <div class="scrim" id="scrim" hidden>
+      <div class="sheet" id="shSounds" role="dialog" aria-modal="true" aria-labelledby="shSoundsT" hidden>
+        <div class="sh-head"><span></span><h2 id="shSoundsT">Sounds</h2><button class="sh-done" type="button" data-close>Done</button></div>
+        <div class="sh-body">
+          <ul class="list">
+            <li class="snd-row">
+              <span class="snd-t">Play sounds</span>
+              <label class="switch"><input type="checkbox" role="switch" id="sOn" aria-label="Play sounds" /><span></span></label>
+            </li>
+            <li class="snd-row vol" id="sVolRow">
+              <span class="ic vi"><svg class="i" aria-hidden="true"><use href="#i-volume-1" /></svg></span>
+              <input class="range" type="range" id="sVol" min="0" max="100" step="1" value="60" aria-label="Volume" />
+              <span class="ic vi"><svg class="i" aria-hidden="true"><use href="#i-volume-2" /></svg></span>
+            </li>
+            <li class="snd-row" id="sStyleRow">
+              <span class="snd-t">Style</span>
+              <label class="popup lg">
+                <select id="sStyle" aria-label="Sound style">
+                  <option value="glass">Glass</option>
+                  <option value="marimba">Marimba</option>
+                  <option value="bubble">Bubble</option>
+                </select>
+                <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-chevrons-up-down" /></svg></span>
+              </label>
+            </li>
+          </ul>
+          <div class="snd-two">
+            <ul class="list" id="sEvents" role="listbox" aria-label="Events"></ul>
+            <div class="pv">
+              <button class="big" id="sPlay" type="button" aria-label="Play selected sound">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" fill="currentColor" fill-opacity=".18"></path>
+                  <path class="a1" d="M16 9a5 5 0 0 1 0 6"></path>
+                  <path class="a2" d="M19.364 18.364a9 9 0 0 0 0-12.728"></path>
+                </svg>
+              </button>
+              <div class="pv-t" id="sPvT"></div>
+              <div class="pv-s" id="sPvS"></div>
+              <div class="pv-s tnum" id="sPvD"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet sm" id="shRecord" role="dialog" aria-modal="true" aria-labelledby="shRecordT" hidden>
+        <div class="sh-head"><span></span><h2 id="shRecordT">File record</h2><button class="sh-done" type="button" data-close>Done</button></div>
+        <div class="sh-body">
+          <div class="rec-head">
+            <span class="tile" id="rTile"></span>
+            <div style="min-width:0"><div class="rec-res" id="rRes"></div><div class="rec-sub" id="rSub"></div></div>
+          </div>
+          <dl class="list" id="rKv" style="margin:0"></dl>
+          <div class="sh-actions">
+            <button class="btn btn-gray btn-sm" id="rCopy" type="button"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-copy" /></svg></span>Copy path</button>
+            <button class="btn btn-filled btn-sm" id="rShow" type="button"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-folder-open" /></svg></span><span id="rShowL">Show in Explorer</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet sm" id="shAppInfo" role="dialog" aria-modal="true" aria-labelledby="shAppInfoT" hidden>
+        <div class="sh-head"><span></span><h2 id="shAppInfoT">App info</h2><button class="sh-done" type="button" data-close>Done</button></div>
+        <div class="sh-body">
+          <div class="rec-head">
+            <span id="aiIcon"></span>
+            <div style="min-width:0"><div class="rec-res" id="aiName"></div><div class="rec-sub" id="aiSub"></div></div>
+          </div>
+          <dl class="list" id="aiKv" style="margin:0"></dl>
+          <div class="sh-actions">
+            <button class="btn btn-gray btn-sm" id="aiOpen" type="button"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-folder-open" /></svg></span>Open install folder</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet sm" id="shFolder" role="dialog" aria-modal="true" aria-labelledby="shFolderT" hidden>
+        <div class="sh-head"><span></span><h2 id="shFolderT">Folder</h2><button class="sh-done" type="button" data-close>Done</button></div>
+        <div class="sh-body">
+          <div class="rec-head">
+            <span class="tile" id="fdTile"></span>
+            <div style="min-width:0"><div class="rec-res" id="fdName"></div><div class="rec-sub" id="fdSub"></div></div>
+          </div>
+          <dl class="list" id="fdKv" style="margin:0"></dl>
+          <div class="sh-actions">
+            <button class="btn btn-gray btn-sm" id="fdCopy" type="button"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-copy" /></svg></span>Copy path</button>
+            <button class="btn btn-filled btn-sm" id="fdOpen" type="button"><span class="ic"><svg class="i" aria-hidden="true"><use id="fdOpenI" href="#i-folder-open" /></svg></span><span id="fdOpenL">Open in Explorer</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet" id="shAppData" role="dialog" aria-modal="true" aria-labelledby="shAppDataT" hidden>
+        <div class="sh-head"><span></span><h2 id="shAppDataT">App data</h2><button class="sh-done" type="button" data-close>Done</button></div>
+        <div class="sh-body">
+          <div class="rec-head">
+            <span id="adIcon"></span>
+            <div style="min-width:0"><div class="rec-res" id="adName"></div><div class="rec-sub tnum" id="adSub"></div></div>
+          </div>
+          <p class="ia-warn">App data holds the app’s settings, sign-ins and saved content. A reset deletes the files in these folders once, and it cannot be undone. Clean now and scheduled runs never reset app data. Cache, Logs, Crash reports and Temp files folders inside them stay with their categories.</p>
+          <p class="ia-warn" id="adRun" hidden></p>
+          <div class="list ia-dlist" id="adList" role="list" aria-label="App data folders"></div>
+          <div class="sh-actions">
+            <span class="ia-why" id="adWhy"></span>
+            <button class="btn btn-danger btn-sm" id="adReset" type="button">Reset app data</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet sm" id="shReset" role="alertdialog" aria-modal="true" aria-labelledby="rsT" aria-describedby="rsP" hidden>
+        <div class="cf-body">
+          <div class="cf-icon danger" style="margin-top:20px"><svg class="i" aria-hidden="true"><use href="#i-rotate-ccw" /></svg></div>
+          <h2 id="rsT"></h2>
+          <p id="rsP"></p>
+          <p id="rsRun" hidden></p>
+          <div class="cf-btns two">
+            <button class="btn btn-gray" type="button" data-choice="cancel">Cancel</button>
+            <button class="btn btn-danger" type="button" data-choice="reset">Reset app data</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet sm" id="shConfirm" role="alertdialog" aria-modal="true" aria-labelledby="cfT" aria-describedby="cfP" hidden>
+        <div class="cf-body">
+          <div class="cf-icon" style="margin-top:20px"><svg class="i" aria-hidden="true"><use href="#i-trash-2" /></svg></div>
+          <h2 id="cfT">Empty the Recycle Bin?</h2>
+          <p id="cfP"></p>
+          <label class="cf-check"><input type="checkbox" id="cfAsk" />Don’t ask again</label>
+          <div class="cf-btns">
+            <button class="btn btn-gray" type="button" data-choice="cancel">Cancel</button>
+            <button class="btn btn-gray" type="button" data-choice="skip">Skip it</button>
+            <button class="btn btn-danger" type="button" data-choice="empty">Empty</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/gsap.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
