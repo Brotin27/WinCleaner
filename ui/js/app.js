@@ -10,6 +10,7 @@ import { createSheets } from "./dialogs.js";
 import { createSound } from "./sound.js";
 import { createSettings } from "./settings.js";
 import { createInstalledApps } from "./apps.js";
+import { createUpdates } from "./updates.js";
 import { CATS, CAT_NAME, appIconUrl, joinNames, recordPath, pathHTML, installIconFallback } from "./apps-model.js";
 
 const gsap = window.gsap;
@@ -1568,6 +1569,7 @@ function go(view) {
     el = $("vHist");
   } else {
     settings.renderSchedule();
+    updates.renderGroup();
     el = $("vSched");
   }
   if (!RM) gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25 });
@@ -1603,6 +1605,7 @@ function applyState(st) {
   updAdminTool();
   settings.renderStatus();
   settings.updSoundTool();
+  updates.render(st.update);
   if (st.detectError) notify(st.detectError, "err");
 }
 
@@ -1738,6 +1741,8 @@ const ia = createInstalledApps({
   isBusy: () => liveRunning() || starting,
 });
 
+const updates = createUpdates({ S, notify, go: (view) => go(view), isBusy: () => liveRunning() || starting });
+
 /** A second launch (for example a click on the corner notification) asked to show a run. */
 async function openRunRequest(runId) {
   window.focus();
@@ -1761,6 +1766,7 @@ function onBeat(d) {
   for (const evt of d.events || []) {
     if (evt && evt.type === "focus") openRunRequest(evt.openRun);
   }
+  updates.render(d.update);
 }
 
 // ---------------------------------------------------------------- events

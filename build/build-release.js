@@ -1,5 +1,5 @@
 // Builds the WinCleaner release for Windows x64 into dist/:
-//   WinCleaner/                                 the packaged app (WinCleaner.exe with ui, scripts, sounds)
+//   WinCleaner/                                 the packaged app (WinCleaner.exe with its window, ui, lib, scripts, sounds)
 //   WinCleaner-<version>-portable-win-x64.zip   that folder, zipped
 //   WinCleaner-Setup-<version>.exe              the installer
 //   SHA256SUMS.txt
@@ -8,13 +8,15 @@
 //
 // Run on Windows with x64 Node.js 25.5 or newer:  npm run build:release
 // dist/ is replaced on every build. The first build downloads rcedit (icon and version info of
-// WinCleaner.exe) and the Inno Setup compiler into build/.tools.
+// WinCleaner.exe), the WebView2 SDK (for WinCleaner's window), Microsoft's WebView2 Runtime
+// installer (run by Setup on PCs without it) and the Inno Setup compiler into build/.tools.
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { execFileSync } = require("child_process");
+const { buildWindow, sdkLicense } = require("../lib/window-build.js");
 
 const ROOT = path.resolve(__dirname, "..");
 const TOOLS = path.join(__dirname, ".tools");
@@ -29,9 +31,11 @@ const { version: VERSION, author: AUTHOR } = JSON.parse(fs.readFileSync(path.joi
 const RCEDIT_URL = "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe";
 const INNO_VERSION = "7.1.1";
 const INNO_URL = `https://api.nuget.org/v3-flatcontainer/tools.innosetup/${INNO_VERSION}/tools.innosetup.${INNO_VERSION}.nupkg`;
+// Microsoft's Evergreen Bootstrapper: a small installer that downloads the WebView2 Runtime.
+const WEBVIEW2_SETUP_URL = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 
 // What the packaged app needs next to WinCleaner.exe; developer scripts stay out.
-const APP_DIRS = ["ui", "sounds"];
+const APP_DIRS = ["ui", "sounds", "lib"];
 const APP_SCRIPTS = ["clean-engine.ps1", "register-schedule.ps1", "toast.ps1", "play-sound.ps1", "uninstall.ps1"];
 const APP_FILES = ["README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"];
 
@@ -141,10 +145,19 @@ async function buildExe() {
   step(`Building WinCleaner.exe with Node.js ${process.version}`);
   const exe = path.join(APP, "WinCleaner.exe");
   const config = path.join(WORK, "sea-config.json");
+  // server.js reads its version from this asset; package.json is not part of the downloads.
+  const versionFile = path.join(WORK, "version.txt");
+  fs.writeFileSync(versionFile, VERSION);
   fs.writeFileSync(
     config,
     JSON.stringify(
-      { main: path.join(ROOT, "server.js"), executable: base, output: exe, disableExperimentalSEAWarning: true },
+      {
+        main: path.join(ROOT, "server.js"),
+        executable: base,
+        output: exe,
+        disableExperimentalSEAWarning: true,
+        assets: { version: versionFile },
+      },
       null,
       2
     )
@@ -166,6 +179,13 @@ async function copyAppFiles() {
   );
   fs.mkdirSync(path.join(APP, "licenses"), { recursive: true });
   fs.copyFileSync(nodeLicense, path.join(APP, "licenses", "Node.js-LICENSE.txt"));
+  fs.copyFileSync(await sdkLicense(TOOLS, step), path.join(APP, "licenses", "WebView2-SDK-LICENSE.txt"));
+}
+
+async function buildAppWindow() {
+  const out = path.join(APP, "window");
+  await buildWindow({ root: ROOT, outDir: out, toolsDir: TOOLS, version: VERSION, author: AUTHOR, log: step });
+  fs.rmSync(path.join(out, "build-stamp.txt"), { force: true });
 }
 
 function buildZip() {
@@ -188,6 +208,7 @@ async function innoCompiler() {
 
 async function buildInstaller() {
   const iscc = await innoCompiler();
+  const webview2Setup = await download(WEBVIEW2_SETUP_URL, path.join(TOOLS, "MicrosoftEdgeWebview2Setup.exe"));
   step(`Compiling ${path.basename(SETUP_PATH)}`);
   execFileSync(
     iscc,
@@ -197,6 +218,7 @@ async function buildInstaller() {
       `/DAppPublisher=${AUTHOR}`,
       `/DSourceDir=${APP}`,
       `/DOutputDir=${DIST}`,
+      `/DWebView2Setup=${webview2Setup}`,
       path.join(__dirname, "installer.iss"),
     ],
     { stdio: "inherit" }
@@ -218,6 +240,7 @@ async function main() {
   fs.mkdirSync(APP, { recursive: true });
 
   await buildExe();
+  await buildAppWindow();
   await copyAppFiles();
   buildZip();
   await buildInstaller();

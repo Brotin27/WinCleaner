@@ -248,6 +248,94 @@ body {
   font-weight: 600;
 }
 
+/* Update state above the schedule status: quiet until there is something to do. */
+.sb-upd {
+  margin-top: auto;
+  padding: 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.sb-upd:not([hidden]) + .sb-status {
+  margin-top: 18px;
+}
+
+.sb-upd-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% + 12px);
+  margin: 0 -6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 160ms var(--ease);
+}
+
+.sb-upd-head:hover {
+  background: var(--fill-quaternary);
+}
+
+.sb-upd-t {
+  flex: 1;
+}
+
+.sb-upd-v {
+  font-weight: 400;
+  color: var(--label-secondary);
+}
+
+.sb-upd-s {
+  padding-left: 16px;
+  color: var(--label-secondary);
+}
+
+.sb-upd-track {
+  flex: none;
+  margin-left: 16px;
+}
+
+.btn.sb-upd-btn {
+  align-self: flex-start;
+  height: 24px;
+  margin: 2px 0 0 16px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Update state dots: green up to date, blue ring checking, blue downloading, orange ready or
+   available, red failed. */
+.dot.upd-ok {
+  background: var(--green);
+}
+
+.dot.upd-busy {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.dot.upd-dl {
+  background: var(--accent);
+}
+
+.dot.upd-ready {
+  background: var(--orange);
+}
+
+.dot.upd-err {
+  background: var(--red);
+}
+
+.dot.upd-idle {
+  background: var(--label-tertiary);
+}
+
 .sb-status {
   margin-top: auto;
   padding: 0 10px;
@@ -2281,6 +2369,11 @@ body {
   overflow-y: auto;
 }
 
+/* The page scrolls; its groups keep their height instead of being squeezed. */
+.sched > * {
+  flex: none;
+}
+
 .group-head {
   display: flex;
   justify-content: space-between;
@@ -2370,6 +2463,28 @@ button.srow:hover {
 .srow-val .ic {
   font-size: 15px;
   color: var(--label-tertiary);
+}
+
+/* Updates group: version, state and download progress in one row. */
+.upd-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.upd-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.upd-track {
+  flex: none;
+  max-width: 320px;
+  margin-top: 8px;
+}
+
+#bUpd {
+  flex: none;
 }
 
 .actions {

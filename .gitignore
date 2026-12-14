@@ -6,7 +6,12 @@
 /history.json.*
 /logs/
 /cache/
+/.webview2-profile/
 /.edge-profile/
+/.chrome-profile/
+/.brave-profile/
+# The desktop window a source copy builds for itself
+/window/bin/
 /.wincleaner-instance.json
 *.tmp
 

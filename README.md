@@ -1,6 +1,6 @@
 # WinCleaner
 
-WinCleaner frees disk space on Windows. It deletes temporary files and caches from the locations you choose, by hand or on a schedule, and keeps a per-file log of every run.
+WinCleaner frees disk space on Windows. It deletes temporary files and caches from the locations you choose, by hand or on a schedule, and keeps a per-file log of every run. It opens in its own desktop window and updates itself from GitHub Releases.
 
 ![WinCleaner Cleanup screen: six cleanup locations with their sizes and switches, and the per-file log of Browser cache](docs/social-preview/cleanup-screen.png)
 
@@ -10,7 +10,7 @@ Download the latest version from **[Releases](https://github.com/Brotin27/WinCle
 
 | Download | What it is |
 | --- | --- |
-| `WinCleaner-Setup-<version>.exe` | Installer. Installs WinCleaner for your Windows account with Start menu and desktop shortcuts; uninstall it from Settings → Apps. |
+| `WinCleaner-Setup-<version>.exe` | Installer. Installs WinCleaner for your Windows account with Start menu and desktop shortcuts, and the Microsoft Edge WebView2 Runtime if your PC does not have it; uninstall it from Settings → Apps. |
 | `WinCleaner-<version>-portable-win-x64.zip` | Portable. No installation: extract the ZIP and open `WinCleaner.exe`. |
 
 WinCleaner is not digitally signed, so the first time you open it Windows SmartScreen may show **Windows protected your PC**. Choose **More info → Run anyway**.
@@ -40,7 +40,7 @@ The `Hash` shown must match the line for that file in `SHA256SUMS.txt` (upper or
 ## Requirements
 
 - **Windows 10 or Windows 11, 64-bit (x64).** WinCleaner.exe is built for x64. Windows 11 on ARM can run it through emulation, but WinCleaner has not been tested on ARM PCs.
-- **Microsoft Edge and Windows PowerShell 5.1.** Both come with Windows 10 and 11. Without Edge, WinCleaner opens in your default browser instead of its own window.
+- **Microsoft Edge WebView2 Runtime, .NET Framework 4.6.2 or newer and Windows PowerShell 5.1.** All three come with Windows 11 and updated Windows 10. WinCleaner's window uses WebView2, the web engine built into Windows; no browser opens. The installer adds WebView2 when it is missing (this needs internet once); the portable copy shows a link to download it.
 - **Administrator approval is optional.** Without it, WinCleaner cleans everything your account is allowed to delete. Admin mode or the scheduled task adds Windows temp, Prefetch and Windows Update cache.
 - **Node.js 18 or newer only to run from source.** The downloads in Releases already contain it.
 
@@ -77,6 +77,7 @@ The `Hash` shown must match the line for that file in `SHA256SUMS.txt` (upper or
 - **Schedule.** Turn on Enable automatic cleanup, choose Startup and daily, Every startup, Daily at a fixed time or Every 4 hours, and press Save and apply schedule. Windows asks for administrator approval once, so that scheduled runs can also clean Windows temp, Prefetch and Windows Update cache. With **Corner toast popup** on, a popup in the corner of the screen shows the space freed after each scheduled run.
 - **Run history.** Every scan, cleanup and reset with its file count, freed space and exceptions. Open a run to see what happened to each file.
 - **Admin mode** (top right). After a Windows approval prompt, cleaning continues with administrator rights. The window and your unsaved choices stay as they are.
+- **Updates** (bottom of the sidebar, and in **Schedule → Updates**). See [Update](#update).
 
 ## How WinCleaner protects your files
 
@@ -86,7 +87,8 @@ The `Hash` shown must match the line for that file in `SHA256SUMS.txt` (upper or
 - Files that another program is using are left in place and logged as In use. WinCleaner never closes apps or stops Windows services.
 - Browser cleanup removes cache folders only. Sign-ins, cookies, history, passwords and settings stay.
 - Deleted files are removed permanently; they do not go to the Recycle Bin.
-- Everything stays on your PC. The window talks to a local server at `127.0.0.1` that only accepts requests carrying a token created for that session. WinCleaner does not connect to the internet.
+- Everything stays on your PC. The window talks to a local server at `127.0.0.1` that only accepts requests carrying a token created for that session.
+- The only internet connection is the update check: when WinCleaner opens, it asks GitHub (`api.github.com`) for the latest release and downloads a newer version from this repository's Releases. Nothing about your PC or your files is sent. Turn off **Install updates automatically** in Schedule to stop the check.
 
 ## Where WinCleaner keeps its data
 
@@ -96,17 +98,30 @@ Everything is in the WinCleaner folder: `%LOCALAPPDATA%\Programs\WinCleaner` for
 | --- | --- |
 | `config.json` | Your settings |
 | `history.json` | Run history (the last 50 runs) |
-| `logs\` | One log per run, listing every file |
-| `cache\` | The Installed apps list and app icons |
-| `.edge-profile\` | Data of the Edge window WinCleaner opens |
+| `logs\` | One log per run, listing every file; `update.log` for updates of the portable copy |
+| `cache\` | The Installed apps list, app icons and a downloaded update until it is installed |
+| `.webview2-profile\` | Data of WinCleaner's window, including its size and position |
+| `window\bin\` | Source copy only: the window, built on its first start |
 
 They are created on first use and are not part of the downloads. Delete them to reset WinCleaner.
 
 ## Update
 
-- **Installer:** download and open the new Setup. Your settings and history stay.
-- **Portable:** extract the new ZIP over your WinCleaner folder, replacing the files. Your settings and history stay, because they are not in the ZIP.
-- **From source:** run `git pull`.
+With **Install updates automatically** on (Schedule → Updates, on by default), WinCleaner checks for a new version each time it opens:
+
+1. A newer version is downloaded in the background from [Releases](https://github.com/Brotin27/WinCleaner/releases/latest) and checked against that release's `SHA256SUMS.txt`. A download that does not match is deleted.
+2. The sidebar then shows **Version … ready** with **Restart now**.
+3. **Restart now** installs it and opens WinCleaner again. Otherwise it is installed when you close WinCleaner, and the new version opens next time.
+
+Your settings, history and logs stay. **Check now** in Schedule → Updates checks at any time, also with automatic updates off.
+
+| Copy | How it updates |
+| --- | --- |
+| Installer | The new Setup runs silently. |
+| Portable | The files in the WinCleaner folder are replaced with those from the new ZIP. |
+| From source | WinCleaner only shows that a new version is available; run `git pull`. |
+
+To update by hand instead, open the new Setup, or extract the new ZIP over your WinCleaner folder.
 
 ## Uninstall
 
@@ -126,7 +141,9 @@ schtasks /Delete /TN WinCleaner_AutoClean /F
 | "Windows protected your PC" | WinCleaner is not digitally signed. Choose **More info → Run anyway**. |
 | "WinCleaner cannot find its ui and scripts folders" | WinCleaner.exe was opened without the folders that come with it, usually from inside the ZIP. Extract the whole ZIP and open WinCleaner.exe from the extracted folder. |
 | Your antivirus blocks WinCleaner.exe | Some antivirus programs distrust new programs that are not signed. Allow WinCleaner.exe in your antivirus, or run WinCleaner from source. |
-| WinCleaner opens in a browser tab | Microsoft Edge is not installed. WinCleaner works the same in the tab; close the tab to exit. |
+| WinCleaner opens in a browser tab | Version 1.0.0 opened in Edge or a browser tab. Install the latest version, which has its own window. |
+| "WinCleaner needs the Microsoft Edge WebView2 Runtime" | Choose **OK**, install the Evergreen Runtime from the page that opens, then open WinCleaner again. The installer does this for you. |
+| From source: WinCleaner opens in a browser window | The source copy builds its window on its first start, which needs internet once to download the WebView2 SDK. Connect to the internet and open WinCleaner again. |
 | A security warning appears every time | Unblock the ZIP before extracting it (Portable, step 2), or right-click WinCleaner.exe, choose **Properties** and tick **Unblock**. |
 | From source: "WinCleaner needs Node.js, which was not found on this PC" | Install Node.js LTS from [nodejs.org](https://nodejs.org), then open WinCleaner again. If the message stays, restart Windows. |
 | From source: nothing happens when you open `Launch-WinCleaner.vbs` | VBScript may be turned off on your Windows version. Turn it on in **Settings → System → Optional features → VBScript**, run `npm start` in the folder, or use a download from Releases. |
@@ -143,12 +160,15 @@ Open an issue at [github.com/Brotin27/WinCleaner/issues](https://github.com/Brot
 
 ## For developers
 
-Running WinCleaner needs no build step and no npm dependencies: `server.js` uses only Node.js built-in modules, and the window is plain HTML, CSS and JavaScript modules.
+Running WinCleaner needs no npm dependencies: `server.js` uses only Node.js built-in modules, and the screens are plain HTML, CSS and JavaScript modules. The window around them is a small C# program; a source copy builds it on its first start with the C# compiler that comes with Windows (.NET Framework 4), after downloading the WebView2 SDK into `build/.tools`.
 
 | Path | Purpose |
 | --- | --- |
 | `Launch-WinCleaner.vbs` | Starts a source copy without a console window |
-| `server.js` | Local server: serves the window, runs the engine, handles Admin mode and the schedule |
+| `server.js` | Local server: serves the screens, opens the window, runs the engine, handles Admin mode, the schedule and updates |
+| `window/WinCleanerWindow.cs` | The desktop window (WebView2): no browser menus or shortcuts, links open in your browser, remembers its size |
+| `lib/window-build.js` | Builds the window into `window/bin` (source copy) or the release |
+| `lib/updater.js` | Update check, download, checksum and install |
 | `scripts/clean-engine.ps1` | Scans and cleans; writes run logs and history |
 | `scripts/register-schedule.ps1` | Creates or removes the `WinCleaner_AutoClean` scheduled task |
 | `scripts/toast.ps1`, `scripts/play-sound.ps1` | Corner toast popup and sounds after scheduled runs |
@@ -165,12 +185,16 @@ Running WinCleaner needs no build step and no npm dependencies: `server.js` uses
 | `node server.js` | Starts WinCleaner and opens its window |
 | `node server.js --no-launch --port=18733` | Starts only the server and prints its URL and API token |
 | `node server.js --data-dir=D:\wc-data` | Keeps settings, history, logs and cache in another folder |
-| `node server.js --test-root=D:\wc-fixtures` | Points every cleanup location at a test folder; the scheduled task is never changed |
+| `node server.js --test-root=D:\wc-fixtures` | Points every cleanup location at a test folder; the scheduled task is never changed and updates are not checked |
+| `node server.js --devtools` | Opens the window with the WebView2 developer tools (F12) and browser shortcuts |
+| `WINCLEANER_UPDATE_FEED=<url>` | Environment variable: checks this URL instead of GitHub's latest release, to test updates |
 | `npm run build:release` | Builds WinCleaner.exe, the portable ZIP, the installer and `SHA256SUMS.txt` into `dist/` |
 | `node scripts/build-icons.js` | Rebuilds `ui/icons.svg` from lucide-static (needs internet) |
 | `node scripts/generate-sounds.js` | Renders the files in `sounds/` again |
 
-`npm run build:release` runs on Windows with x64 Node.js 25.5 or newer. WinCleaner.exe is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): a copy of the Node.js runtime that builds it, with `server.js` inside. The first build downloads [rcedit](https://github.com/electron/rcedit) 2.0.0, which sets the icon and version info of WinCleaner.exe, and the [Inno Setup](https://jrsoftware.org/isinfo.php) 7.1.1 compiler into `build/.tools`.
+`npm run build:release` runs on Windows with x64 Node.js 25.5 or newer. WinCleaner.exe is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): a copy of the Node.js runtime that builds it, with `server.js` inside; it loads `lib/` from its folder. The first build downloads into `build/.tools`: [rcedit](https://github.com/electron/rcedit) 2.0.0, which sets the icon and version info of WinCleaner.exe; the [WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) for the window; Microsoft's WebView2 Runtime installer, which Setup runs on PCs without the runtime; and the [Inno Setup](https://jrsoftware.org/isinfo.php) 7.1.1 compiler.
+
+To publish an update, raise `version` in `package.json`, run `npm run build:release` and attach `WinCleaner-Setup-<version>.exe`, `WinCleaner-<version>-portable-win-x64.zip` and `SHA256SUMS.txt` to a GitHub release tagged `v<version>`. Installed and portable copies pick it up the next time they open.
 
 ## License
 
@@ -182,4 +206,4 @@ WinCleaner is distributed in the hope that it will be useful, but WITHOUT ANY WA
 
 Additional permission under GNU GPL version 3 section 7: if you modify WinCleaner, or any covered work, by combining it with GSAP (`ui/vendor/gsap.min.js`), containing parts covered by the terms of the GSAP Standard License, the licensors of WinCleaner grant you additional permission to convey the resulting work.
 
-The icons, GSAP and the Node.js runtime inside WinCleaner.exe keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The icons, GSAP, the Node.js runtime inside WinCleaner.exe and the WebView2 SDK files of the window keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

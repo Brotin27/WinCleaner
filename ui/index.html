@@ -31,6 +31,14 @@
           <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-history" /></svg></span><span>Run history</span>
         </button>
       </nav>
+      <div class="sb-upd" id="sbUpd" hidden>
+        <button class="sb-upd-head" id="sbUpdGo" type="button" aria-describedby="sbUpdS">
+          <span class="dot" id="sbUpdDot"></span><span class="sb-upd-t">Updates</span><span class="sb-upd-v tnum" id="sbUpdV"></span>
+        </button>
+        <div class="sb-upd-s tnum" id="sbUpdS" aria-live="polite"></div>
+        <div class="track sb-upd-track" id="sbUpdTrack" hidden><span id="sbUpdFill"></span></div>
+        <button class="btn btn-filled sb-upd-btn" id="sbUpdRestart" type="button" hidden>Restart now</button>
+      </div>
       <div class="sb-status" aria-live="polite">
         <div class="sb-status-title"><span class="dot" id="sbDot"></span><span id="sbTitle">Checking schedule</span></div>
         <div class="sb-status-sub" id="sbSub"></div>
@@ -234,7 +242,7 @@
           <li class="srow tall">
             <div>
               <div class="srow-title">Enable automatic cleanup</div>
-              <div class="srow-sub">Runs silently without opening Win+R</div>
+              <div class="srow-sub">Runs in the background without opening a window</div>
             </div>
             <label class="switch"><input type="checkbox" role="switch" id="cSchedule" aria-label="Enable automatic cleanup" /><span></span></label>
           </li>
@@ -287,6 +295,27 @@
             <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-shield" /></svg></span><span>Save and apply schedule</span>
           </button>
         </div>
+
+        <section id="updGroup" aria-labelledby="updGroupT">
+          <div class="group-head"><h2 id="updGroupT">Updates</h2></div>
+          <ul class="list">
+            <li class="srow tall">
+              <div>
+                <div class="srow-title">Install updates automatically</div>
+                <div class="srow-sub" id="cUpdateSub">Checks for a new version when WinCleaner opens and installs it when you close WinCleaner</div>
+              </div>
+              <label class="switch"><input type="checkbox" role="switch" id="cUpdate" aria-label="Install updates automatically" /><span></span></label>
+            </li>
+            <li class="srow tall">
+              <div class="upd-main">
+                <div class="srow-title">WinCleaner <span class="tnum" id="updVer"></span></div>
+                <div class="srow-sub upd-state"><span class="dot" id="updDot"></span><span class="tnum" id="updState"></span></div>
+                <div class="track upd-track" id="updTrack" hidden><span id="updFill"></span></div>
+              </div>
+              <button class="btn btn-gray btn-sm" id="bUpd" type="button">Check now</button>
+            </li>
+          </ul>
+        </section>
       </div>
 
       <!-- Run history -->

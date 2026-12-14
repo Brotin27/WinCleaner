@@ -1420,7 +1420,10 @@ $ExcludedAppRoots = @(
         (Join-Path $Paths.browserLocal "Google\Chrome\User Data"),
         (Join-Path $Paths.browserLocal "Mozilla\Firefox"),
         (Join-Path $Paths.browserRoaming "Mozilla\Firefox"),
+        (Join-Path $BaseDir ".webview2-profile"),
         (Join-Path $BaseDir ".edge-profile"),
+        (Join-Path $BaseDir ".chrome-profile"),
+        (Join-Path $BaseDir ".brave-profile"),
         $Paths.userTemp
     ) | Where-Object { $_ }
 )

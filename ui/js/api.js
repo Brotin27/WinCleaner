@@ -67,6 +67,10 @@ export const api = {
   /** Checks every app, or only appIds; firstAppId is measured first. */
   scanApps: (opts = {}) => request("POST", "/api/apps/scan", opts),
   stopApps: (scanId) => request("POST", "/api/apps/stop", { scanId }),
+  /** Asks GitHub for a new version and downloads it; resolves when that has finished. */
+  checkUpdate: () => request("POST", "/api/update/check", {}, { timeout: LONG }),
+  /** Installs the downloaded version; WinCleaner closes and opens again. */
+  installUpdate: () => request("POST", "/api/update/install"),
 };
 
 /**

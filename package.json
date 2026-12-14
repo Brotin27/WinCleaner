@@ -1,6 +1,6 @@
 {
   "name": "wincleaner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Windows cleanup app for temporary files, browser and app caches, with a schedule, per-file logs and run history.",
   "private": true,
   "license": "GPL-3.0-only",

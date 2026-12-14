@@ -1,12 +1,12 @@
-// WinCleaner local server. Serves the UI to an Edge app window and runs the PowerShell
-// cleanup engine. Admin mode starts an elevated copy of this server (--worker) and forwards
+// WinCleaner local server. Serves the UI to WinCleaner's desktop window (window/, WebView2) and
+// runs the PowerShell cleanup engine. Admin mode starts an elevated copy of this server (--worker) and forwards
 // the API to it, so the window, its origin and its state stay the same.
 const http = require("http");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
-const { execFile, spawn } = require("child_process");
+const { execFile, execFileSync, spawn } = require("child_process");
 
 // ---------------------------------------------------------------- arguments
 
@@ -29,6 +29,18 @@ const IS_PACKAGED = (() => {
   }
 })();
 const SELF_ARGS = IS_PACKAGED ? [] : [__filename];
+// The modules in lib/ sit next to WinCleaner.exe in the downloads; WinCleaner.exe loads them from
+// disk like a source copy does.
+// WinCleaner-updater.exe runs from the cache folder, so it loads them from the copy it updates.
+const localRequire = require("module").createRequire(path.join(argValue("apply-update") ? argValue("app-dir") : BASE_DIR, "server.js"));
+const VERSION = (() => {
+  try {
+    if (IS_PACKAGED) return require("node:sea").getAsset("version", "utf8").trim();
+    return JSON.parse(fs.readFileSync(path.join(BASE_DIR, "package.json"), "utf8")).version;
+  } catch {
+    return "0.0.0";
+  }
+})();
 // --data-dir / --test-root (or WINCLEANER_DATA_DIR / WINCLEANER_TEST_ROOT) run the app against
 // test fixtures without touching the real config, history or cleanup locations.
 const DATA_ARG = argValue("data-dir") || process.env.WINCLEANER_DATA_DIR || "";
@@ -43,6 +55,11 @@ const PARENT_PORT = parseInt(argValue("parent-port"), 10) || 0;
 const NO_LAUNCH = WORKER || hasFlag("no-launch");
 const PORT_ARG = parseInt(argValue("port"), 10) || 0;
 const OPEN_RUN_ARG = argValue("open-run");
+// Set only on WinCleaner-updater.exe, the copy of WinCleaner.exe that updates a portable copy.
+const APPLY_UPDATE = !!argValue("apply-update");
+const DEVTOOLS = hasFlag("devtools");
+// WINCLEANER_UPDATE_FEED points the update check at a test release instead of GitHub.
+const UPDATE_FEED = process.env.WINCLEANER_UPDATE_FEED || "";
 
 const UI_DIR = path.join(BASE_DIR, "ui");
 const SOUNDS_DIR = path.join(BASE_DIR, "sounds");
@@ -57,6 +74,12 @@ const TOAST_PATH = path.join(BASE_DIR, "scripts", "toast.ps1");
 const CACHE_DIR = path.join(DATA_DIR, "cache");
 const ICONS_DIR = path.join(CACHE_DIR, "icons");
 const APPS_CACHE_PATH = path.join(CACHE_DIR, "apps.json");
+// WinCleaner's desktop window. The downloads carry it built; a source copy builds it into
+// window/bin the first time it opens.
+const WINDOW_EXE = IS_PACKAGED ? path.join(BASE_DIR, "window", "WinCleanerWindow.exe") : path.join(BASE_DIR, "window", "bin", "WinCleanerWindow.exe");
+const WINDOW_PROFILE = path.join(BASE_DIR, ".webview2-profile");
+// How this copy was installed, which decides how it updates.
+const INSTALL_KIND = !IS_PACKAGED ? "source" : fs.existsSync(path.join(BASE_DIR, "unins000.exe")) ? "installer" : "portable";
 
 // Every API call must carry this token. It only reaches the page through index.html, which a
 // web page on another origin cannot read, so other sites cannot drive the cleaner.
@@ -91,6 +114,7 @@ const DEFAULT_CONFIG = {
   scheduleType: "logon_and_daily",
   dailyTime: "12:00",
   toastEnabled: true,
+  autoUpdate: true,
   targets: { userTemp: true, windowsTemp: true, prefetch: true, recycleBin: false, browserCache: false, windowsUpdate: false },
   recycleBinAsk: true,
   browserProfiles: {},
@@ -100,11 +124,29 @@ const DEFAULT_CONFIG = {
   apps: {},
 };
 
-const EDGE_PATHS = [
-  path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Microsoft", "Edge", "Application", "msedge.exe"),
-  path.join(process.env["ProgramFiles"] || "C:\\Program Files", "Microsoft", "Edge", "Application", "msedge.exe"),
-  path.join(process.env["LOCALAPPDATA"] || "", "Microsoft", "Edge", "Application", "msedge.exe"),
+// Only for a source copy that could not build its desktop window: browsers that can show
+// WinCleaner as its own window (--app), in order of preference. Each one gets its own profile
+// folder next to WinCleaner, so the person's browser profile is never used.
+const WINDOW_BROWSERS = [
+  {
+    name: "Microsoft Edge",
+    exe: "msedge.exe",
+    dirs: ["Microsoft\\Edge", "Microsoft\\Edge Beta", "Microsoft\\Edge Dev", "Microsoft\\Edge SxS"],
+    profile: ".edge-profile",
+  },
+  {
+    name: "Google Chrome",
+    exe: "chrome.exe",
+    dirs: ["Google\\Chrome", "Google\\Chrome Beta", "Google\\Chrome Dev", "Google\\Chrome SxS"],
+    profile: ".chrome-profile",
+  },
+  { name: "Brave", exe: "brave.exe", dirs: ["BraveSoftware\\Brave-Browser"], profile: ".brave-profile" },
 ];
+const PROGRAM_ROOTS = [
+  process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)",
+  process.env["ProgramW6432"] || process.env["ProgramFiles"] || "C:\\Program Files",
+  process.env["LOCALAPPDATA"] || "",
+].filter(Boolean);
 
 let PORT = 0;
 
@@ -293,6 +335,7 @@ function cleanConfig(raw) {
   if (SCHEDULE_TYPES.includes(src.scheduleType)) cfg.scheduleType = src.scheduleType;
   if (typeof src.dailyTime === "string" && TIME_RE.test(src.dailyTime)) cfg.dailyTime = src.dailyTime;
   cfg.toastEnabled = bool(src.toastEnabled, cfg.toastEnabled);
+  cfg.autoUpdate = bool(src.autoUpdate, cfg.autoUpdate);
   cfg.recycleBinAsk = bool(src.recycleBinAsk, cfg.recycleBinAsk);
   if (isPlainObject(src.targets)) {
     for (const k of TARGET_KEYS) cfg.targets[k] = bool(src.targets[k], cfg.targets[k]);
@@ -349,6 +392,7 @@ function validatePatch(patch) {
     switch (key) {
       case "scheduleEnabled":
       case "toastEnabled":
+      case "autoUpdate":
       case "recycleBinAsk":
         ok = typeof v === "boolean";
         break;
@@ -1018,9 +1062,28 @@ let lastBeat = 0;
 let closeRequestedAt = 0;
 let shutdownTimer = null;
 let shuttingDown = false;
-let edgePid = 0;
+// The process showing WinCleaner's window, so a second start can bring it to the front.
+let windowPid = 0;
+let windowChild = null;
 let workerTouched = false;
 const pendingEvents = [];
+
+const updater = localRequire("./lib/updater.js").createUpdater({
+  version: VERSION,
+  kind: INSTALL_KIND,
+  baseDir: BASE_DIR,
+  cacheDir: CACHE_DIR,
+  logsDir: LOGS_DIR,
+  // Test runs and the elevated Admin mode copy never update.
+  enabled: !WORKER && (!TEST_ROOT || !!UPDATE_FEED),
+  feedUrl: UPDATE_FEED,
+  log: (text) => console.log(text),
+});
+
+/** Installs a downloaded update; with relaunch WinCleaner opens again afterwards. */
+function startUpdate(relaunch) {
+  return updater.install({ relaunch, waitPids: [process.pid, windowPid] });
+}
 
 function queueEvent(evt) {
   pendingEvents.push(evt);
@@ -1029,7 +1092,7 @@ function queueEvent(evt) {
 
 function writeInstanceFile() {
   try {
-    writeFileAtomic(INSTANCE_PATH, JSON.stringify({ pid: process.pid, port: PORT, token: TOKEN, edgePid }));
+    writeFileAtomic(INSTANCE_PATH, JSON.stringify({ pid: process.pid, port: PORT, token: TOKEN, windowPid }));
   } catch {
     /* single-instance hand-off is best effort */
   }
@@ -1049,6 +1112,14 @@ function removeInstanceFile() {
 function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
+  // A downloaded update is installed when WinCleaner closes, unless automatic updates are off.
+  if (!WORKER && updater.isReady() && readConfig().autoUpdate) {
+    try {
+      startUpdate(false);
+    } catch (e) {
+      console.error(`The update could not be started: ${e.message}`);
+    }
+  }
   removeInstanceFile();
   killAppsScan();
   if (upstream) requestJson(upstream.port, upstream.token, "POST", "/api/worker/exit", {}, 1500).catch(() => {});
@@ -1056,8 +1127,8 @@ function shutdown() {
   setTimeout(() => process.exit(0), 800);
 }
 
-// Called when the window says it is closing or Edge exits. A page that is still open (a reload,
-// or a window opened in an Edge that was already running) keeps beating and cancels this.
+// Called when the window says it is closing or its browser exits. A page that is still open (a
+// reload, or a window opened in a browser that was already running) keeps beating and cancels this.
 function scheduleShutdown(delay = 2500) {
   if (WORKER) return;
   if (shutdownTimer) clearTimeout(shutdownTimer);
@@ -1135,7 +1206,44 @@ async function handleApi(req, res, url) {
       shutdownTimer = null;
     }
     if (upstream && !pidAlive(upstream.pid)) upstream = null;
-    sendJson(res, 200, { ok: true, worker: !!upstream, events: pendingEvents.splice(0) });
+    sendJson(res, 200, { ok: true, worker: !!upstream, events: pendingEvents.splice(0), update: updater.state() });
+    return true;
+  }
+
+  if (method === "GET" && p === "/api/update") {
+    sendJson(res, 200, { ok: true, update: updater.state() });
+    return true;
+  }
+
+  if (method === "POST" && p === "/api/update/check") {
+    sendJson(res, 200, { ok: true, update: await updater.check() });
+    return true;
+  }
+
+  // Restart now: installs the downloaded version and opens WinCleaner again.
+  if (method === "POST" && p === "/api/update/install") {
+    if (!updater.isReady()) {
+      sendJson(res, 409, { ok: false, error: "No update is ready to install.", update: updater.state() });
+      return true;
+    }
+    if (current && !current.finished) {
+      sendJson(res, 409, { ok: false, error: "Wait for the current run to finish.", update: updater.state() });
+      return true;
+    }
+    let started = false;
+    try {
+      started = startUpdate(true);
+    } catch (e) {
+      sendJson(res, 500, { ok: false, error: `The update could not be started. ${e.message}`, update: updater.state() });
+      return true;
+    }
+    sendJson(res, started ? 200 : 409, { ok: started, update: updater.state(), error: started ? undefined : "No update is ready to install." });
+    if (started) {
+      setTimeout(() => {
+        if (windowChild) windowChild.kill();
+        shutdown();
+      }, 400);
+    }
     return true;
   }
 
@@ -1149,7 +1257,7 @@ async function handleApi(req, res, url) {
   if (method === "POST" && p === "/api/focus") {
     const body = await readBody(req);
     queueEvent({ type: "focus", openRun: RUN_ID_RE.test(String(body.openRun || "")) ? body.openRun : "" });
-    sendJson(res, 200, { ok: true, edgePid });
+    sendJson(res, 200, { ok: true, windowPid });
     return true;
   }
 
@@ -1199,6 +1307,8 @@ async function handleApi(req, res, url) {
       run: runInfo(current),
       logsDir: LOGS_DIR,
       testMode: !!TEST_ROOT,
+      version: VERSION,
+      update: updater.state(),
     });
     return true;
   }
@@ -1502,45 +1612,154 @@ async function forwardToExisting(openRun) {
   if (!isPlainObject(info) || !info.port || !info.token || !pidAlive(info.pid)) return false;
   const reply = await requestJson(info.port, info.token, "POST", "/api/focus", { openRun }, 3000).catch(() => null);
   if (!reply || !reply.ok) return false;
-  await activateWindow(reply.edgePid || info.edgePid);
+  // edgePid: the name WinCleaner 1.0.0 used.
+  await activateWindow(reply.windowPid || reply.edgePid || info.windowPid || info.edgePid);
   return true;
 }
 
-function launchWindow(url) {
-  const edge = EDGE_PATHS.find((p) => p && fs.existsSync(p));
-  if (!edge) {
-    // Explorer opens the default browser; a detached cmd.exe would exit before starting it.
-    spawn("explorer.exe", [url], { detached: true, stdio: "ignore" }).unref();
+/** The program registered for exe in App Paths, which is how Windows itself finds browsers. */
+function appPathFromRegistry(exe) {
+  const keys = ["HKCU\\SOFTWARE", "HKLM\\SOFTWARE", "HKLM\\SOFTWARE\\WOW6432Node"].map(
+    (root) => `${root}\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${exe}`
+  );
+  for (const key of keys) {
+    let out = "";
+    try {
+      out = execFileSync("reg.exe", ["query", key, "/ve"], { encoding: "utf8", windowsHide: true, timeout: 3000, stdio: ["ignore", "pipe", "ignore"] });
+    } catch {
+      continue; // not registered under this key
+    }
+    // "(Default)    REG_SZ    C:\...\msedge.exe"; the "(Default)" label is translated, the type is not.
+    const m = /REG_(?:EXPAND_)?SZ\s+(.+?)\s*$/m.exec(out);
+    if (!m) continue;
+    const file = m[1].replace(/^"|"$/g, "").replace(/%([^%]+)%/g, (all, name) => process.env[name] || all);
+    if (path.basename(file).toLowerCase() === exe && fs.existsSync(file)) return file;
+  }
+  return "";
+}
+
+/** The installed browsers that can open WinCleaner's window, in WINDOW_BROWSERS order. */
+function findWindowBrowsers() {
+  const found = [];
+  for (const browser of WINDOW_BROWSERS) {
+    const candidates = browser.dirs.flatMap((dir) => PROGRAM_ROOTS.map((root) => path.join(root, dir, "Application", browser.exe)));
+    const file = candidates.find((f) => fs.existsSync(f)) || appPathFromRegistry(browser.exe);
+    if (file) found.push({ ...browser, file });
+  }
+  return found;
+}
+
+/** Last resort: a tab of the default browser. A detached cmd.exe would exit before starting it. */
+function openInDefaultBrowser(url) {
+  console.log("WINCLEANER_WINDOW=default browser");
+  spawn("explorer.exe", [url], { detached: true, stdio: "ignore" }).unref();
+}
+
+/**
+ * A source copy that could not build its desktop window (for example offline the first time)
+ * opens in an app window of the first browser that starts. A browser that cannot be started, or
+ * quits before the window has loaded, hands over to the next one.
+ */
+function launchBrowserWindow(url, browsers = findWindowBrowsers()) {
+  const [browser, ...rest] = browsers;
+  if (!browser) {
+    openInDefaultBrowser(url);
     return;
   }
+  console.log(`WINCLEANER_WINDOW=${browser.name} ${browser.file}`);
+  const startedAt = Date.now();
   const child = spawn(
-    edge,
+    browser.file,
     [
       `--app=${url}`,
-      `--user-data-dir=${path.join(BASE_DIR, ".edge-profile")}`,
+      `--user-data-dir=${path.join(BASE_DIR, browser.profile)}`,
       "--window-size=1020,740",
+      "--no-first-run",
+      "--no-default-browser-check",
       "--disable-extensions",
       "--autoplay-policy=no-user-gesture-required",
     ],
     { detached: false, stdio: "ignore" }
   );
-  edgePid = child.pid || 0;
+  windowPid = child.pid || 0;
   writeInstanceFile();
-  child.on("error", () => {
-    closeRequestedAt = Date.now();
-    scheduleShutdown();
-  });
-  child.on("exit", () => {
+  let handedOver = false;
+  const handOver = () => {
+    if (handedOver) return;
+    handedOver = true;
+    windowPid = 0;
+    launchBrowserWindow(url, rest);
+  };
+  child.on("error", handOver);
+  child.on("exit", (code) => {
+    if (handedOver) return;
+    // The browser failed at start: no page has loaded and it quit with an error.
+    if (!lastBeat && code !== 0 && Date.now() - startedAt < 15000) {
+      handOver();
+      return;
+    }
     closeRequestedAt = Date.now();
     scheduleShutdown();
   });
 }
 
+/** The desktop window program. A source copy builds it first: once, and again after window/ changed. */
+async function windowProgram() {
+  if (IS_PACKAGED) return fs.existsSync(WINDOW_EXE) ? WINDOW_EXE : "";
+  const { buildWindow } = localRequire("./lib/window-build.js");
+  return buildWindow({
+    root: BASE_DIR,
+    outDir: path.dirname(WINDOW_EXE),
+    toolsDir: path.join(BASE_DIR, "build", ".tools"),
+    version: VERSION,
+    log: (text) => console.log(text),
+  });
+}
+
+/** Opens WinCleaner's desktop window; closing it ends this server. */
+async function launchWindow(url) {
+  let exe = "";
+  try {
+    exe = await windowProgram();
+  } catch (e) {
+    console.error(`WinCleaner's window could not be built: ${e.message}`);
+  }
+  if (!exe) {
+    launchBrowserWindow(url);
+    return;
+  }
+  console.log(`WINCLEANER_WINDOW=desktop ${exe}`);
+  const args = [`--url=${url}`, `--profile=${WINDOW_PROFILE}`, `--server-pid=${process.pid}`];
+  if (DEVTOOLS) args.push("--devtools");
+  const child = spawn(exe, args, { detached: false, stdio: "ignore" });
+  windowChild = child;
+  windowPid = child.pid || 0;
+  writeInstanceFile();
+  let failed = false;
+  child.on("error", (e) => {
+    failed = true;
+    windowChild = null;
+    windowPid = 0;
+    console.error(`WinCleaner's window could not start: ${e.message}`);
+    if (IS_PACKAGED) shutdown();
+    else launchBrowserWindow(url);
+  });
+  child.on("exit", (code) => {
+    if (failed) return;
+    windowChild = null;
+    closeRequestedAt = Date.now();
+    // 3: the WebView2 Runtime is missing, 4: it could not start. The window said so already.
+    scheduleShutdown(code === 0 ? 2500 : 200);
+  });
+}
+
 /** WinCleaner opened without its folders, for example from inside the ZIP: says so and quits. */
 async function reportMissingFiles() {
-  if ([path.join(UI_DIR, "index.html"), ENGINE_PATH].every((f) => fs.existsSync(f))) return false;
+  const needed = [path.join(UI_DIR, "index.html"), ENGINE_PATH, path.join(BASE_DIR, "lib", "updater.js")];
+  if (IS_PACKAGED) needed.push(WINDOW_EXE);
+  if (needed.every((f) => fs.existsSync(f))) return false;
   const text =
-    `WinCleaner cannot find its ui and scripts folders in:\n${BASE_DIR}\n\n` +
+    `WinCleaner cannot find its ui, scripts, lib and window folders in:\n${BASE_DIR}\n\n` +
     "If you opened WinCleaner from inside the ZIP, extract the whole ZIP first and open WinCleaner.exe from the extracted folder.";
   await runPowerShellScript(
     `Add-Type -AssemblyName PresentationFramework; [void][System.Windows.MessageBox]::Show(${psQuote(text)}, 'WinCleaner', 'OK', 'Warning')`
@@ -1549,6 +1768,11 @@ async function reportMissingFiles() {
 }
 
 async function main() {
+  if (APPLY_UPDATE) {
+    await localRequire("./lib/updater.js").applyPortableUpdate(ARGS);
+    process.exit(0);
+    return;
+  }
   if (!WORKER && (await reportMissingFiles())) {
     process.exit(1);
     return;
@@ -1580,10 +1804,12 @@ async function main() {
     }
     writeInstanceFile();
     launchWindow(url);
-    // The window never arrived (Edge failed to start): do not linger in the background.
+    // The window never arrived: do not linger in the background.
     setTimeout(() => {
       if (!lastBeat) shutdown();
     }, 120000);
+    // Looks for a new version once the window is up; a new one is installed when WinCleaner closes.
+    if (readConfig().autoUpdate) setTimeout(() => updater.check(), 5000);
   });
 }
 

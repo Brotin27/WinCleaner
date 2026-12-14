@@ -60,4 +60,12 @@ SOFTWARE.
 
 `WinCleaner.exe` in the release downloads is built from the [Node.js](https://nodejs.org) runtime, which is MIT licensed and includes third-party components under their own licenses. The full license text for the exact Node.js version is in `licenses\Node.js-LICENSE.txt` inside each download. The source code repository does not include Node.js.
 
+## Microsoft Edge WebView2
+
+WinCleaner's window (`window\` in the release downloads) contains `Microsoft.Web.WebView2.Core.dll`, `Microsoft.Web.WebView2.WinForms.dll` and `WebView2Loader.dll` from the [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) SDK, Copyright (C) Microsoft Corporation, under the license in `licenses\WebView2-SDK-LICENSE.txt` inside each download. The source code repository does not include them; they are downloaded when the window is built.
+
+The installer contains Microsoft's Evergreen Bootstrapper for the WebView2 Runtime (`MicrosoftEdgeWebview2Setup.exe`), redistributed as Microsoft allows, and runs it only on PCs without the runtime. The runtime itself is installed and updated by Microsoft.
+
+## Inno Setup
+
 The installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php) by Jordan Russell and Martijn Laan.
