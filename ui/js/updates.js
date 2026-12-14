@@ -27,7 +27,8 @@ function stateText(u, short) {
     case "checking":
       return "Checking for updates";
     case "current":
-      return u.checkedAt ? `Up to date, checked ${hhmm(u.checkedAt)}` : "Up to date";
+      // The sidebar is narrow; the check time is in Schedule → Updates.
+      return !short && u.checkedAt ? `Up to date, checked ${hhmm(u.checkedAt)}` : "Up to date";
     case "downloading":
       return short ? `Downloading ${pct}` : `Downloading version ${u.latest}, ${pct}`;
     case "ready":

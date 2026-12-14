@@ -2,7 +2,7 @@
 
 WinCleaner frees disk space on Windows. It deletes temporary files and caches from the locations you choose, by hand or on a schedule, and keeps a per-file log of every run. It opens in its own desktop window and updates itself from GitHub Releases.
 
-![WinCleaner Cleanup screen: six cleanup locations with their sizes and switches, and the per-file log of Browser cache](docs/social-preview/cleanup-screen.png)
+![WinCleaner's desktop window in dark mode: the Cleanup screen with six cleanup locations and their switches, the per-file log of Browser cache, and the update and schedule status in the sidebar](docs/wincleaner-window.png)
 
 ## Download
 
@@ -178,7 +178,8 @@ Running WinCleaner needs no npm dependencies: `server.js` uses only Node.js buil
 | `build/build-release.js` | Builds the release downloads into `dist/` |
 | `build/installer.iss` | The installer script (Inno Setup 7) |
 | `build/wincleaner.ico`, `build/wizard-*.png` | Icon of WinCleaner.exe and the installer, and the installer images, drawn from `ui/assets/wincleaner-icon.svg` |
-| `docs/social-preview/` | The README screenshot (`cleanup-screen.png`, taken with `--test-root`) and the repository's social preview image (`social-preview.png`, a 1280 x 640 screenshot of `index.html`) |
+| `docs/wincleaner-window.png` | The README screenshot: the desktop window running with `--test-root` |
+| `docs/social-preview/` | The repository's social preview image (`social-preview.png`, a 1280 x 640 screenshot of `index.html`, which shows `cleanup-screen.png`) |
 
 | Command | What it does |
 | --- | --- |
