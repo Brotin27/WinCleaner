@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<!--
+  Social preview image of the GitHub repository (1280 x 640).
+  cleanup-screen.png is the real WinCleaner window, captured in test mode
+  (node server.js --test-root=...) at 1395 x 700 and 2x, with Browser cache selected.
+  social-preview.png is a 1280 x 640 screenshot of this page; upload it in the
+  repository's Settings, General, Social preview.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>WinCleaner social preview</title>
+  <style>
+    :root {
+      --font-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+      --label: #1d1d1f;
+      --label-secondary: rgb(60 60 67 / 0.72);
+      --accent-text: #0066cc;
+      --ground: #fbfbfd;
+      --separator: rgb(60 60 67 / 0.18);
+      --safe: 40px;
+      --masthead-h: 168px;
+      --shot-w: 1200px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 1280px;
+      height: 640px;
+      overflow: hidden;
+      background: var(--ground);
+      color: var(--label);
+      font-family: var(--font-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card {
+      position: relative;
+      width: 1280px;
+      height: 640px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgb(255 255 255 / 0) 0%, rgb(0 122 255 / 0.05) 100%),
+        var(--ground);
+    }
+
+    .masthead {
+      height: var(--masthead-h);
+      padding: var(--safe) var(--safe) 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .identity {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .identity img {
+      width: 80px;
+      height: 80px;
+      display: block;
+      margin: -6px;
+    }
+
+    .name {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 44px;
+      line-height: 48px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .desc {
+      margin: 6px 0 0;
+      font-size: 19px;
+      line-height: 26px;
+      color: var(--label-secondary);
+      letter-spacing: -0.005em;
+    }
+
+    .facts {
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      font-size: 16px;
+      line-height: 22px;
+      color: var(--label-secondary);
+    }
+
+    .facts li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .facts svg {
+      width: 18px;
+      height: 18px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .facts strong {
+      font-weight: 600;
+      color: var(--label);
+    }
+
+    .facts .releases {
+      color: var(--accent-text);
+    }
+
+    .window {
+      position: absolute;
+      left: var(--safe);
+      top: var(--masthead-h);
+      width: var(--shot-w);
+      border-radius: 14px 14px 0 0;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px var(--separator),
+        0 30px 80px rgb(30 50 80 / 0.18),
+        0 4px 14px rgb(30 50 80 / 0.08);
+    }
+
+    .window img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+    <symbol id="i-app-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M10 4v4" /><path d="M2 8h20" /><path d="M6 4v4" /></symbol>
+    <symbol id="i-arrow-down-to-line" viewBox="0 0 24 24"><path d="M12 17V3" /><path d="m6 11 6 6 6-6" /><path d="M19 21H5" /></symbol>
+  </svg>
+
+  <main class="card">
+    <header class="masthead">
+      <div class="identity">
+        <img src="../../ui/assets/wincleaner-icon.svg" alt="WinCleaner logo" />
+        <div>
+          <h1 class="name">WinCleaner</h1>
+          <p class="desc">Deletes temp files and caches on Windows, by hand or on a schedule.</p>
+        </div>
+      </div>
+      <ul class="facts">
+        <li><svg aria-hidden="true"><use href="#i-file-text" /></svg><span><strong>Free</strong> and open source, GPL-3.0</span></li>
+        <li><svg aria-hidden="true"><use href="#i-app-window" /></svg><span><strong>Windows 10 and 11</strong>, 64-bit</span></li>
+        <li><svg aria-hidden="true"><use href="#i-arrow-down-to-line" /></svg><span>Installer or portable ZIP on <span class="releases">GitHub Releases</span></span></li>
+      </ul>
+    </header>
+
+    <div class="window">
+      <img src="cleanup-screen.png" alt="WinCleaner Cleanup screen with six cleanup locations and the Browser cache log" />
+    </div>
+  </main>
+</body>
+</html>

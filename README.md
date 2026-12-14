@@ -2,6 +2,8 @@
 
 WinCleaner frees disk space on Windows. It deletes temporary files and caches from the locations you choose, by hand or on a schedule, and keeps a per-file log of every run.
 
+![WinCleaner Cleanup screen: six cleanup locations with their sizes and switches, and the per-file log of Browser cache](docs/social-preview/cleanup-screen.png)
+
 ## Download
 
 Download the latest version from **[Releases](https://github.com/Brotin27/WinCleaner/releases/latest)**. Neither download needs Node.js or anything else installed.
@@ -13,13 +15,23 @@ Download the latest version from **[Releases](https://github.com/Brotin27/WinCle
 
 WinCleaner is not digitally signed, so the first time you open it Windows SmartScreen may show **Windows protected your PC**. Choose **More info → Run anyway**.
 
+### Check your download
+
+Each release has a `SHA256SUMS.txt` with the SHA-256 hash of both downloads. In PowerShell, in the folder with the download:
+
+```powershell
+Get-FileHash .\WinCleaner-Setup-1.0.0.exe -Algorithm SHA256
+```
+
+The `Hash` shown must match the line for that file in `SHA256SUMS.txt` (upper or lower case does not matter). If it does not, delete the file and download it again from [Releases](https://github.com/Brotin27/WinCleaner/releases/latest).
+
 ## What it can clean
 
 | Location | What is deleted | Administrator approval |
 | --- | --- | --- |
 | User temp | Files in your `%TEMP%` folder | Not needed |
 | Windows temp | Files in `C:\Windows\Temp` | Needed for files your account cannot delete |
-| Prefetch | Files in `C:\Windows\Prefetch` | Needed |
+| Prefetch | Files in `C:\Windows\Prefetch`. Windows builds them again as you use your apps, so each app may start a little slower the first time after a cleanup. | Needed |
 | Recycle Bin | Everything in your Recycle Bin. WinCleaner asks first unless you turn that off. | Not needed |
 | Browser cache | Cache folders of the Microsoft Edge, Google Chrome and Mozilla Firefox profiles you choose | Not needed |
 | Windows Update cache | Downloaded update files in `C:\Windows\SoftwareDistribution\Download` | Needed |
@@ -27,7 +39,7 @@ WinCleaner is not digitally signed, so the first time you open it Windows SmartS
 
 ## Requirements
 
-- **Windows 10 or Windows 11, 64-bit.**
+- **Windows 10 or Windows 11, 64-bit (x64).** WinCleaner.exe is built for x64. Windows 11 on ARM can run it through emulation, but WinCleaner has not been tested on ARM PCs.
 - **Microsoft Edge and Windows PowerShell 5.1.** Both come with Windows 10 and 11. Without Edge, WinCleaner opens in your default browser instead of its own window.
 - **Administrator approval is optional.** Without it, WinCleaner cleans everything your account is allowed to delete. Admin mode or the scheduled task adds Windows temp, Prefetch and Windows Update cache.
 - **Node.js 18 or newer only to run from source.** The downloads in Releases already contain it.
@@ -62,7 +74,7 @@ WinCleaner is not digitally signed, so the first time you open it Windows SmartS
 
 - **Cleanup.** Scan shows how much each location holds without deleting anything. Choose locations, then press Clean now.
 - **Installed apps.** Search for an app to see its cleanup folders with their exact paths, sizes, file counts and access. Tick the categories you want and press Add to cleanup; they are then cleaned with every run. App data (settings, sign-ins, saved content) is never part of a cleanup: Review app data shows it, and Reset app data deletes it once, after a confirmation.
-- **Schedule.** Turn on Enable automatic cleanup, choose Startup and daily, Every startup, Daily at a fixed time or Every 4 hours, and press Save and apply schedule. Windows asks for administrator approval once, so that scheduled runs can also clean Windows temp, Prefetch and Windows Update cache. After each scheduled run, a corner notification shows the space freed.
+- **Schedule.** Turn on Enable automatic cleanup, choose Startup and daily, Every startup, Daily at a fixed time or Every 4 hours, and press Save and apply schedule. Windows asks for administrator approval once, so that scheduled runs can also clean Windows temp, Prefetch and Windows Update cache. With **Corner toast popup** on, a popup in the corner of the screen shows the space freed after each scheduled run.
 - **Run history.** Every scan, cleanup and reset with its file count, freed space and exceptions. Open a run to see what happened to each file.
 - **Admin mode** (top right). After a Windows approval prompt, cleaning continues with administrator rights. The window and your unsaved choices stay as they are.
 
@@ -119,6 +131,16 @@ schtasks /Delete /TN WinCleaner_AutoClean /F
 | From source: "WinCleaner needs Node.js, which was not found on this PC" | Install Node.js LTS from [nodejs.org](https://nodejs.org), then open WinCleaner again. If the message stays, restart Windows. |
 | From source: nothing happens when you open `Launch-WinCleaner.vbs` | VBScript may be turned off on your Windows version. Turn it on in **Settings → System → Optional features → VBScript**, run `npm start` in the folder, or use a download from Releases. |
 
+## Report a problem
+
+Open an issue at [github.com/Brotin27/WinCleaner/issues](https://github.com/Brotin27/WinCleaner/issues) and include:
+
+- The WinCleaner version: right-click WinCleaner.exe, choose **Properties → Details** and see **Product version**. For a source copy, it is `version` in `package.json`.
+- Your Windows version: press **Win+R**, type `winver` and press **Enter**.
+- Whether you use the installer, the portable ZIP or a source copy.
+- What you did, what you expected and what happened instead.
+- For a scan or cleanup problem, the log of that run from the `logs` folder inside the WinCleaner folder (see [Where WinCleaner keeps its data](#where-wincleaner-keeps-its-data)). A cleanup or reset log is named after its start time, for example `wincleaner-20261214-120000-a1b2.log` for 14 December 2026 at 12:00:00; the latest scan is in `last-scan.log`. Logs list full file paths, which include your Windows account name; remove anything you do not want to share before you attach it.
+
 ## For developers
 
 Running WinCleaner needs no build step and no npm dependencies: `server.js` uses only Node.js built-in modules, and the window is plain HTML, CSS and JavaScript modules.
@@ -129,13 +151,14 @@ Running WinCleaner needs no build step and no npm dependencies: `server.js` uses
 | `server.js` | Local server: serves the window, runs the engine, handles Admin mode and the schedule |
 | `scripts/clean-engine.ps1` | Scans and cleans; writes run logs and history |
 | `scripts/register-schedule.ps1` | Creates or removes the `WinCleaner_AutoClean` scheduled task |
-| `scripts/toast.ps1`, `scripts/play-sound.ps1` | Corner notification and sounds after scheduled runs |
+| `scripts/toast.ps1`, `scripts/play-sound.ps1` | Corner toast popup and sounds after scheduled runs |
 | `scripts/uninstall.ps1` | Run by the uninstaller: closes WinCleaner and removes its scheduled task |
 | `ui/` | The window |
 | `sounds/` | Event sounds in three styles |
 | `build/build-release.js` | Builds the release downloads into `dist/` |
 | `build/installer.iss` | The installer script (Inno Setup 7) |
 | `build/wincleaner.ico`, `build/wizard-*.png` | Icon of WinCleaner.exe and the installer, and the installer images, drawn from `ui/assets/wincleaner-icon.svg` |
+| `docs/social-preview/` | The README screenshot (`cleanup-screen.png`, taken with `--test-root`) and the repository's social preview image (`social-preview.png`, a 1280 x 640 screenshot of `index.html`) |
 
 | Command | What it does |
 | --- | --- |
