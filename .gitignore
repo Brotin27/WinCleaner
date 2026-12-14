@@ -10,6 +10,11 @@
 /.wincleaner-instance.json
 *.tmp
 
+# Release build output and the build tools it downloads
+/dist/
+/build/.tools/
+/build/.work/
+
 # Tools and editors
 /.kombai/
 /.vscode/

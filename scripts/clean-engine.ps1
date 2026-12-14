@@ -2421,8 +2421,40 @@ if ($Action -eq "apps") {
 
 # Walks a folder tree without following junctions or symbolic links. With $Collect the
 # files are gathered for deletion; without it every file is recorded as found.
+# WinCleaner's own folder and its data folder (settings, history, logs) are never scanned or
+# cleaned, even when a portable copy was extracted inside a cleanup location such as Temp.
+$script:OwnDirs = $null
+function Get-OwnDirs {
+    if ($null -ne $script:OwnDirs) { return , $script:OwnDirs }
+    $set = New-Object 'System.Collections.Generic.HashSet[string]'
+    # Test fixtures may live inside the source folder; their data folder still counts.
+    $dirs = @($DataDir)
+    if (-not ($TestRoot -and (Test-PathInside $TestRoot $BaseDir))) { $dirs += $BaseDir }
+    foreach ($d in $dirs) {
+        if (-not $d) { continue }
+        try { $full = [System.IO.Path]::GetFullPath($d).TrimEnd('\') } catch { continue }
+        [void]$set.Add($full.ToLowerInvariant())
+        [void]$set.Add((Resolve-LongPath $full).ToLowerInvariant())
+        if ($script:SafeIO) {
+            $f = [WinCleaner.SafeIO]::FinalDirectory($full)
+            if ($f) { [void]$set.Add($f.TrimEnd('\').ToLowerInvariant()) }
+        }
+    }
+    $script:OwnDirs = $set
+    return , $set
+}
+
+function Test-OwnDir([string]$Path) {
+    foreach ($o in (Get-OwnDirs)) {
+        if (Test-PathInside $Path $o) { return $true }
+    }
+    return $false
+}
+
 function Invoke-FolderWalk([string]$Key, [string]$Root, $Stat, [string]$Extra, $Collect, $DirList, $SkipDirs) {
     if (-not [System.IO.Directory]::Exists($Root)) { return }
+    if (Test-OwnDir $Root) { return }
+    $ownDirs = Get-OwnDirs
     $stack = New-Object 'System.Collections.Generic.Stack[string]'
     $stack.Push($Root)
     while ($stack.Count -gt 0) {
@@ -2444,6 +2476,7 @@ function Invoke-FolderWalk([string]$Key, [string]$Root, $Stat, [string]$Extra, $
             if (($a -band 0x10) -ne 0) {
                 # Folders another category owns stay out of an app data reset.
                 if ($null -ne $SkipDirs -and $SkipDirs.Contains($e.FullName.ToLowerInvariant())) { continue }
+                if ($ownDirs.Contains($e.FullName.TrimEnd('\').ToLowerInvariant())) { continue }
                 $stack.Push($e.FullName)
                 continue
             }

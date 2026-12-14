@@ -19,6 +19,16 @@ function argValue(name) {
 const hasFlag = (name) => ARGS.includes(`--${name}`);
 
 const BASE_DIR = __dirname;
+// WinCleaner.exe, the packaged build, carries this script inside itself (a Node.js single
+// executable application). Started as `node server.js`, another copy needs the script path.
+const IS_PACKAGED = (() => {
+  try {
+    return require("node:sea").isSea();
+  } catch {
+    return false;
+  }
+})();
+const SELF_ARGS = IS_PACKAGED ? [] : [__filename];
 // --data-dir / --test-root (or WINCLEANER_DATA_DIR / WINCLEANER_TEST_ROOT) run the app against
 // test fixtures without touching the real config, history or cleanup locations.
 const DATA_ARG = argValue("data-dir") || process.env.WINCLEANER_DATA_DIR || "";
@@ -924,7 +934,7 @@ async function startWorker() {
   fs.mkdirSync(LOGS_DIR, { recursive: true });
   const handoff = path.join(LOGS_DIR, `.handoff-${crypto.randomBytes(6).toString("hex")}.json`);
   const args = [
-    __filename,
+    ...SELF_ARGS,
     "--worker",
     `--handoff=${handoff}`,
     `--parent-pid=${process.pid}`,
@@ -1526,7 +1536,23 @@ function launchWindow(url) {
   });
 }
 
+/** WinCleaner opened without its folders, for example from inside the ZIP: says so and quits. */
+async function reportMissingFiles() {
+  if ([path.join(UI_DIR, "index.html"), ENGINE_PATH].every((f) => fs.existsSync(f))) return false;
+  const text =
+    `WinCleaner cannot find its ui and scripts folders in:\n${BASE_DIR}\n\n` +
+    "If you opened WinCleaner from inside the ZIP, extract the whole ZIP first and open WinCleaner.exe from the extracted folder.";
+  await runPowerShellScript(
+    `Add-Type -AssemblyName PresentationFramework; [void][System.Windows.MessageBox]::Show(${psQuote(text)}, 'WinCleaner', 'OK', 'Warning')`
+  ).catch(() => {});
+  return true;
+}
+
 async function main() {
+  if (!WORKER && (await reportMissingFiles())) {
+    process.exit(1);
+    return;
+  }
   const openRun = WORKER ? "" : takeOpenRequest() || (RUN_ID_RE.test(OPEN_RUN_ARG) ? OPEN_RUN_ARG : "");
   if (!NO_LAUNCH && (await forwardToExisting(openRun))) {
     process.exit(0);

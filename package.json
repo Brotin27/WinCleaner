@@ -16,6 +16,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "build:release": "node build/build-release.js",
     "build:icons": "node scripts/build-icons.js",
     "build:sounds": "node scripts/generate-sounds.js"
   },

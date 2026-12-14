@@ -20,7 +20,9 @@ Add-Type -AssemblyName PresentationCore
 Add-Type -AssemblyName WindowsBase
 
 $BaseDir = Split-Path -Parent $PSScriptRoot
-$Launcher = Join-Path $BaseDir "Launch-WinCleaner.vbs"
+# The packaged app opens through WinCleaner.exe; a copy run from source through the VBScript launcher.
+$Launcher = Join-Path $BaseDir "WinCleaner.exe"
+if (-not (Test-Path -LiteralPath $Launcher)) { $Launcher = Join-Path $BaseDir "Launch-WinCleaner.vbs" }
 if (-not $DataDir) { $DataDir = $BaseDir }
 
 function Format-Bytes([int64]$Bytes) {

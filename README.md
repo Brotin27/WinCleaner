@@ -2,6 +2,17 @@
 
 WinCleaner frees disk space on Windows. It deletes temporary files and caches from the locations you choose, by hand or on a schedule, and keeps a per-file log of every run.
 
+## Download
+
+Download the latest version from **[Releases](https://github.com/Brotin27/WinCleaner/releases/latest)**. Neither download needs Node.js or anything else installed.
+
+| Download | What it is |
+| --- | --- |
+| `WinCleaner-Setup-<version>.exe` | Installer. Installs WinCleaner for your Windows account with Start menu and desktop shortcuts; uninstall it from Settings → Apps. |
+| `WinCleaner-<version>-portable-win-x64.zip` | Portable. No installation: extract the ZIP and open `WinCleaner.exe`. |
+
+WinCleaner is not digitally signed, so the first time you open it Windows SmartScreen may show **Windows protected your PC**. Choose **More info → Run anyway**.
+
 ## What it can clean
 
 | Location | What is deleted | Administrator approval |
@@ -16,28 +27,36 @@ WinCleaner frees disk space on Windows. It deletes temporary files and caches fr
 
 ## Requirements
 
-- **Windows 10 or Windows 11.**
-- **Node.js 18 or newer.** Install the LTS version from [nodejs.org](https://nodejs.org). This is the only thing you need to install; WinCleaner has no other dependencies.
-- **Windows PowerShell 5.1 and Microsoft Edge.** Both come with Windows 10 and 11. Without Edge, WinCleaner opens in your default browser instead of its own window.
+- **Windows 10 or Windows 11, 64-bit.**
+- **Microsoft Edge and Windows PowerShell 5.1.** Both come with Windows 10 and 11. Without Edge, WinCleaner opens in your default browser instead of its own window.
 - **Administrator approval is optional.** Without it, WinCleaner cleans everything your account is allowed to delete. Admin mode or the scheduled task adds Windows temp, Prefetch and Windows Update cache.
+- **Node.js 18 or newer only to run from source.** The downloads in Releases already contain it.
 
 ## Install
 
-1. Install Node.js (LTS) from [nodejs.org](https://nodejs.org) with the default options.
-2. Download WinCleaner: on this page choose **Code → Download ZIP**.
-3. Right-click the downloaded ZIP, choose **Properties**, tick **Unblock** and press **OK**. Without this, Windows shows a security warning every time you open WinCleaner.
-4. Extract the ZIP into a folder that belongs to your account, for example `Documents\WinCleaner`. Avoid `C:\Program Files`: WinCleaner saves its settings, history and logs in its own folder.
-5. Double-click **Launch-WinCleaner.vbs**.
+### Installer
 
-For a desktop icon, right-click `Launch-WinCleaner.vbs` and choose **Show more options → Send to → Desktop (create shortcut)**.
+1. Download `WinCleaner-Setup-<version>.exe` from [Releases](https://github.com/Brotin27/WinCleaner/releases/latest) and open it.
+2. If SmartScreen appears, choose **More info → Run anyway**.
+3. Follow the steps. WinCleaner is installed for your account only, in `%LOCALAPPDATA%\Programs\WinCleaner`, without administrator approval.
 
-With Git:
+### Portable
 
-```bat
-git clone https://github.com/Brotin27/WinCleaner.git
-cd WinCleaner
-npm start
-```
+1. Download `WinCleaner-<version>-portable-win-x64.zip` from [Releases](https://github.com/Brotin27/WinCleaner/releases/latest).
+2. Right-click the ZIP, choose **Properties**, tick **Unblock** and press **OK**. Without this, Windows shows a security warning every time you open WinCleaner.
+3. Extract the ZIP into a folder that belongs to your account, for example `Documents\WinCleaner`. Avoid `C:\Program Files`: WinCleaner saves its settings, history and logs in its own folder.
+4. Open **WinCleaner.exe** from the extracted folder, not from inside the ZIP.
+
+### From source
+
+1. Install Node.js (LTS) from [nodejs.org](https://nodejs.org).
+2. Get the code with **Code → Download ZIP** (unblock and extract it as above), or with Git:
+
+   ```bat
+   git clone https://github.com/Brotin27/WinCleaner.git
+   ```
+
+3. Double-click **Launch-WinCleaner.vbs**, or run `npm start` in the folder.
 
 ## Using WinCleaner
 
@@ -51,6 +70,7 @@ npm start
 
 - A scan never deletes anything. Files are deleted only by Clean now, a scheduled run or a confirmed app data reset.
 - Only the locations and app categories you turned on are cleaned.
+- WinCleaner's own folder, with its settings, history and logs, is never cleaned, even if you extracted the portable copy into your temp folder.
 - Files that another program is using are left in place and logged as In use. WinCleaner never closes apps or stops Windows services.
 - Browser cleanup removes cache folders only. Sign-ins, cookies, history, passwords and settings stay.
 - Deleted files are removed permanently; they do not go to the Recycle Bin.
@@ -58,7 +78,7 @@ npm start
 
 ## Where WinCleaner keeps its data
 
-Everything is in the WinCleaner folder:
+Everything is in the WinCleaner folder: `%LOCALAPPDATA%\Programs\WinCleaner` for the installer, and the folder you extracted for the portable or source copy.
 
 | File or folder | Contents |
 | --- | --- |
@@ -68,16 +88,18 @@ Everything is in the WinCleaner folder:
 | `cache\` | The Installed apps list and app icons |
 | `.edge-profile\` | Data of the Edge window WinCleaner opens |
 
-They are created on first use and are not part of the download. Delete them to reset WinCleaner.
+They are created on first use and are not part of the downloads. Delete them to reset WinCleaner.
 
 ## Update
 
-Download the new ZIP and extract it over your WinCleaner folder, replacing the files. Your settings and history stay, because they are not in the ZIP. With Git, run `git pull`.
+- **Installer:** download and open the new Setup. Your settings and history stay.
+- **Portable:** extract the new ZIP over your WinCleaner folder, replacing the files. Your settings and history stay, because they are not in the ZIP.
+- **From source:** run `git pull`.
 
 ## Uninstall
 
-1. In **Schedule**, turn off **Enable automatic cleanup** and press **Save and apply schedule**. This removes the `WinCleaner_AutoClean` scheduled task.
-2. Close WinCleaner and delete its folder.
+- **Installer:** open **Settings → Apps → Installed apps**, find WinCleaner and choose **Uninstall**. This closes WinCleaner, removes its scheduled task and deletes its settings, history and logs. If the schedule was saved with administrator rights, Windows asks for approval to remove it.
+- **Portable or from source:** in **Schedule**, turn off **Enable automatic cleanup** and press **Save and apply schedule**, which removes the `WinCleaner_AutoClean` scheduled task. Then close WinCleaner and delete its folder.
 
 If you deleted the folder first, remove the task from a Command Prompt opened as administrator:
 
@@ -89,24 +111,31 @@ schtasks /Delete /TN WinCleaner_AutoClean /F
 
 | Problem | Fix |
 | --- | --- |
-| "WinCleaner needs Node.js, which was not found on this PC" | Install Node.js LTS from [nodejs.org](https://nodejs.org), then open WinCleaner again. If the message stays, restart Windows. |
-| Nothing happens when you open `Launch-WinCleaner.vbs` | VBScript may be turned off on your Windows version. Turn it on in **Settings → System → Optional features → VBScript**, or open the WinCleaner folder, type `cmd` in the address bar, press Enter and run `node server.js`. |
+| "Windows protected your PC" | WinCleaner is not digitally signed. Choose **More info → Run anyway**. |
+| "WinCleaner cannot find its ui and scripts folders" | WinCleaner.exe was opened without the folders that come with it, usually from inside the ZIP. Extract the whole ZIP and open WinCleaner.exe from the extracted folder. |
+| Your antivirus blocks WinCleaner.exe | Some antivirus programs distrust new programs that are not signed. Allow WinCleaner.exe in your antivirus, or run WinCleaner from source. |
 | WinCleaner opens in a browser tab | Microsoft Edge is not installed. WinCleaner works the same in the tab; close the tab to exit. |
-| A security warning appears every time | Unblock the ZIP before extracting it (Install, step 3), or right-click `Launch-WinCleaner.vbs`, choose **Properties** and tick **Unblock**. |
+| A security warning appears every time | Unblock the ZIP before extracting it (Portable, step 2), or right-click WinCleaner.exe, choose **Properties** and tick **Unblock**. |
+| From source: "WinCleaner needs Node.js, which was not found on this PC" | Install Node.js LTS from [nodejs.org](https://nodejs.org), then open WinCleaner again. If the message stays, restart Windows. |
+| From source: nothing happens when you open `Launch-WinCleaner.vbs` | VBScript may be turned off on your Windows version. Turn it on in **Settings → System → Optional features → VBScript**, run `npm start` in the folder, or use a download from Releases. |
 
 ## For developers
 
-WinCleaner has no build step and no npm dependencies: `server.js` uses only Node.js built-in modules, and the window is plain HTML, CSS and JavaScript modules.
+Running WinCleaner needs no build step and no npm dependencies: `server.js` uses only Node.js built-in modules, and the window is plain HTML, CSS and JavaScript modules.
 
 | Path | Purpose |
 | --- | --- |
-| `Launch-WinCleaner.vbs` | Starts WinCleaner without a console window |
+| `Launch-WinCleaner.vbs` | Starts a source copy without a console window |
 | `server.js` | Local server: serves the window, runs the engine, handles Admin mode and the schedule |
 | `scripts/clean-engine.ps1` | Scans and cleans; writes run logs and history |
 | `scripts/register-schedule.ps1` | Creates or removes the `WinCleaner_AutoClean` scheduled task |
 | `scripts/toast.ps1`, `scripts/play-sound.ps1` | Corner notification and sounds after scheduled runs |
+| `scripts/uninstall.ps1` | Run by the uninstaller: closes WinCleaner and removes its scheduled task |
 | `ui/` | The window |
 | `sounds/` | Event sounds in three styles |
+| `build/build-release.js` | Builds the release downloads into `dist/` |
+| `build/installer.iss` | The installer script (Inno Setup 7) |
+| `build/wincleaner.ico`, `build/wizard-*.png` | Icon of WinCleaner.exe and the installer, and the installer images, drawn from `ui/assets/wincleaner-icon.svg` |
 
 | Command | What it does |
 | --- | --- |
@@ -114,8 +143,11 @@ WinCleaner has no build step and no npm dependencies: `server.js` uses only Node
 | `node server.js --no-launch --port=18733` | Starts only the server and prints its URL and API token |
 | `node server.js --data-dir=D:\wc-data` | Keeps settings, history, logs and cache in another folder |
 | `node server.js --test-root=D:\wc-fixtures` | Points every cleanup location at a test folder; the scheduled task is never changed |
+| `npm run build:release` | Builds WinCleaner.exe, the portable ZIP, the installer and `SHA256SUMS.txt` into `dist/` |
 | `node scripts/build-icons.js` | Rebuilds `ui/icons.svg` from lucide-static (needs internet) |
 | `node scripts/generate-sounds.js` | Renders the files in `sounds/` again |
+
+`npm run build:release` runs on Windows with x64 Node.js 25.5 or newer. WinCleaner.exe is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): a copy of the Node.js runtime that builds it, with `server.js` inside. The first build downloads [rcedit](https://github.com/electron/rcedit) 2.0.0, which sets the icon and version info of WinCleaner.exe, and the [Inno Setup](https://jrsoftware.org/isinfo.php) 7.1.1 compiler into `build/.tools`.
 
 ## License
 
@@ -127,4 +159,4 @@ WinCleaner is distributed in the hope that it will be useful, but WITHOUT ANY WA
 
 Additional permission under GNU GPL version 3 section 7: if you modify WinCleaner, or any covered work, by combining it with GSAP (`ui/vendor/gsap.min.js`), containing parts covered by the terms of the GSAP Standard License, the licensors of WinCleaner grant you additional permission to convey the resulting work.
 
-The icons and GSAP keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The icons, GSAP and the Node.js runtime inside WinCleaner.exe keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

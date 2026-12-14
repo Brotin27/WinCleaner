@@ -55,3 +55,9 @@ SOFTWARE.
 ## GSAP
 
 `ui/vendor/gsap.min.js` is GSAP 3.13.0 by GreenSock, Copyright 2025 GreenSock. It is used under the GSAP Standard License: <https://gsap.com/standard-license>.
+
+## Node.js (release downloads)
+
+`WinCleaner.exe` in the release downloads is built from the [Node.js](https://nodejs.org) runtime, which is MIT licensed and includes third-party components under their own licenses. The full license text for the exact Node.js version is in `licenses\Node.js-LICENSE.txt` inside each download. The source code repository does not include Node.js.
+
+The installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php) by Jordan Russell and Martijn Laan.
