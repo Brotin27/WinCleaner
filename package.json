@@ -1,6 +1,6 @@
 {
   "name": "wincleaner",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Windows cleanup app for temporary files, browser and app caches, with a schedule, per-file logs and run history.",
   "private": true,
   "license": "GPL-3.0-only",
@@ -18,7 +18,8 @@
     "start": "node server.js",
     "build:release": "node build/build-release.js",
     "build:icons": "node scripts/build-icons.js",
-    "build:sounds": "node scripts/generate-sounds.js"
+    "build:sounds": "node scripts/generate-sounds.js",
+    "test:winget": "node scripts/test-winget-parse.js"
   },
   "engines": {
     "node": ">=18"

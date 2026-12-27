@@ -115,8 +115,10 @@ export function createUpdates({ S, notify, go, isBusy }) {
   }
 
   async function restart() {
-    if (isBusy()) {
-      notify("Wait for the current run to finish", "err");
+    // isBusy() may say why: a cleanup run or app updates.
+    const why = isBusy();
+    if (why) {
+      notify(typeof why === "string" ? why : "Wait for the current run to finish", "err");
       return;
     }
     requesting = true;

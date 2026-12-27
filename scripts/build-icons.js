@@ -47,6 +47,14 @@ const ICONS = {
   info: ["info"],
   database: ["database"],
   "rotate-ccw": ["rotate-ccw"],
+  // Update center
+  "circle-arrow-up": ["circle-arrow-up", "arrow-up-circle"],
+  "refresh-cw": ["refresh-cw"],
+  ellipsis: ["ellipsis", "more-horizontal"],
+  "settings-2": ["settings-2"],
+  "arrow-right": ["arrow-right"],
+  store: ["store"],
+  download: ["download"],
 };
 
 async function fetchIcon(names) {

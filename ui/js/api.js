@@ -71,6 +71,16 @@ export const api = {
   checkUpdate: () => request("POST", "/api/update/check", {}, { timeout: LONG }),
   /** Installs the downloaded version; WinCleaner closes and opens again. */
   installUpdate: () => request("POST", "/api/update/install"),
+  /** Update center: the last winget check, the update queue and what is installing now. */
+  appUpdates: () => request("GET", "/api/app-updates", null, { timeout: 15000 }),
+  /** Starts a winget check; "auto" is skipped by the server when the last check is recent. */
+  checkAppUpdates: (reason = "user") => request("POST", "/api/app-updates/check", { reason }),
+  installAppUpdates: (keys) => request("POST", "/api/app-updates/install", { keys }),
+  /** Stops after the current app; force ends an installer that stopped making progress. */
+  stopAppUpdates: (sessionId, force = false) => request("POST", "/api/app-updates/stop", { sessionId, force }),
+  appUpdatesHistory: () => request("GET", "/api/app-updates/history"),
+  /** Opens App Installer in the Microsoft Store. */
+  getWinget: () => request("POST", "/api/app-updates/get-winget", {}),
 };
 
 /**

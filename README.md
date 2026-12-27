@@ -42,6 +42,7 @@ The `Hash` shown must match the line for that file in `SHA256SUMS.txt` (upper or
 - **Windows 10 or Windows 11, 64-bit (x64).** WinCleaner.exe is built for x64. Windows 11 on ARM can run it through emulation, but WinCleaner has not been tested on ARM PCs.
 - **Microsoft Edge WebView2 Runtime, .NET Framework 4.6.2 or newer and Windows PowerShell 5.1.** All three come with Windows 11 and updated Windows 10. WinCleaner's window uses WebView2, the web engine built into Windows; no browser opens. The installer adds WebView2 when it is missing (this needs internet once); the portable copy shows a link to download it.
 - **Administrator approval is optional.** Without it, WinCleaner cleans everything your account is allowed to delete. Admin mode or the scheduled task adds Windows temp, Prefetch and Windows Update cache.
+- **winget 1.6 or newer, only for Update center.** It comes with App Installer, which Windows 11 and updated Windows 10 include. When winget is missing or older, Update center links to App Installer in the Microsoft Store.
 - **Node.js 18 or newer only to run from source.** The downloads in Releases already contain it.
 
 ## Install
@@ -74,6 +75,7 @@ The `Hash` shown must match the line for that file in `SHA256SUMS.txt` (upper or
 
 - **Cleanup.** Scan shows how much each location holds without deleting anything. Choose locations, then press Clean now.
 - **Installed apps.** Search for an app to see its cleanup folders with their exact paths, sizes, file counts and access. Tick the categories you want and press Add to cleanup; they are then cleaned with every run. App data (settings, sign-ins, saved content) is never part of a cleanup: Review app data shows it, and Reset app data deletes it once, after a confirmation.
+- **Update center.** Lists the app updates that winget finds. winget runs hidden, so no console window opens. Update one app, the apps you tick, or everything with Update all. Apps install one at a time, and the top of the screen shows the app being installed and its download. Skip a version or ignore an app from the ⋯ menu of its row; Skipped and ignored brings them back. Recently updated keeps every session, with each app's old and new version and the reason for any failure. With Admin mode on, you approve once instead of once per installer.
 - **Schedule.** Turn on Enable automatic cleanup, choose Startup and daily, Every startup, Daily at a fixed time or Every 4 hours, and press Save and apply schedule. Windows asks for administrator approval once, so that scheduled runs can also clean Windows temp, Prefetch and Windows Update cache. With **Corner toast popup** on, a popup in the corner of the screen shows the space freed after each scheduled run.
 - **Run history.** Every scan, cleanup and reset with its file count, freed space and exceptions. Open a run to see what happened to each file.
 - **Admin mode** (top right). After a Windows approval prompt, cleaning continues with administrator rights. The window and your unsaved choices stay as they are.
@@ -85,10 +87,13 @@ The `Hash` shown must match the line for that file in `SHA256SUMS.txt` (upper or
 - Only the locations and app categories you turned on are cleaned.
 - WinCleaner's own folder, with its settings, history and logs, is never cleaned, even if you extracted the portable copy into your temp folder.
 - Files that another program is using are left in place and logged as In use. WinCleaner never closes apps or stops Windows services.
+- While Update center installs app updates, cleanups leave winget's downloads in `%TEMP%\WinGet` alone, and Clean now and app data resets wait until the updates finish.
 - Browser cleanup removes cache folders only. Sign-ins, cookies, history, passwords and settings stay.
 - Deleted files are removed permanently; they do not go to the Recycle Bin.
 - Everything stays on your PC. The window talks to a local server at `127.0.0.1` that only accepts requests carrying a token created for that session.
-- The only internet connection is the update check: when WinCleaner opens, it asks GitHub (`api.github.com`) for the latest release and downloads a newer version from this repository's Releases. Nothing about your PC or your files is sent. Turn off **Install updates automatically** in Schedule to stop the check.
+- WinCleaner itself never sends anything about your PC or your files. It connects to the internet for two things:
+  - **Its own update check.** When WinCleaner opens, it asks GitHub (`api.github.com`) for the latest release and downloads a newer version from this repository's Releases. Turn off **Install updates automatically** in Schedule to stop the check.
+  - **Update center.** winget (Microsoft's App Installer) contacts its sources, the winget community repository and the Microsoft Store, to find updates for the apps on this PC. It downloads installers from each publisher's servers, and WinCleaner asks the same server for the installer's size to show the download. Turn off **Check when WinCleaner opens** in Update center settings to check only when you press Check again.
 
 ## Where WinCleaner keeps its data
 
@@ -98,8 +103,9 @@ Everything is in the WinCleaner folder: `%LOCALAPPDATA%\Programs\WinCleaner` for
 | --- | --- |
 | `config.json` | Your settings |
 | `history.json` | Run history (the last 50 runs) |
+| `app-updates-history.json` | Update center sessions (the last 50), with each app's old and new version and result |
 | `logs\` | One log per run, listing every file; `update.log` for updates of the portable copy |
-| `cache\` | The Installed apps list, app icons and a downloaded update until it is installed |
+| `cache\` | The Installed apps list, app icons, the last Update center check (`app-updates.json`) and a downloaded update until it is installed |
 | `.webview2-profile\` | Data of WinCleaner's window, including its size and position |
 | `window\bin\` | Source copy only: the window, built on its first start |
 
@@ -165,14 +171,17 @@ Running WinCleaner needs no npm dependencies: `server.js` uses only Node.js buil
 | Path | Purpose |
 | --- | --- |
 | `Launch-WinCleaner.vbs` | Starts a source copy without a console window |
-| `server.js` | Local server: serves the screens, opens the window, runs the engine, handles Admin mode, the schedule and updates |
+| `server.js` | Local server: serves the screens, opens the window, runs the engine, handles Admin mode, the schedule, updates and Update center |
 | `window/WinCleanerWindow.cs` | The desktop window (WebView2): no browser menus or shortcuts, links open in your browser, remembers its size |
 | `lib/window-build.js` | Builds the window into `window/bin` (source copy) or the release |
 | `lib/updater.js` | Update check, download, checksum and install |
+| `lib/winget.js` | Runs winget hidden and reads its output: the upgrade table, download progress and exit codes |
+| `lib/app-updates.js` | Update center state: the last check, the install queue, its lock and history |
 | `scripts/clean-engine.ps1` | Scans and cleans; writes run logs and history |
 | `scripts/register-schedule.ps1` | Creates or removes the `WinCleaner_AutoClean` scheduled task |
 | `scripts/toast.ps1`, `scripts/play-sound.ps1` | Corner toast popup and sounds after scheduled runs |
 | `scripts/uninstall.ps1` | Run by the uninstaller: closes WinCleaner and removes its scheduled task |
+| `scripts/test-winget-parse.js` | Tests for the winget table parser and exit codes (`npm run test:winget`) |
 | `ui/` | The window |
 | `sounds/` | Event sounds in three styles |
 | `build/build-release.js` | Builds the release downloads into `dist/` |
@@ -186,16 +195,30 @@ Running WinCleaner needs no npm dependencies: `server.js` uses only Node.js buil
 | `node server.js` | Starts WinCleaner and opens its window |
 | `node server.js --no-launch --port=18733` | Starts only the server and prints its URL and API token |
 | `node server.js --data-dir=D:\wc-data` | Keeps settings, history, logs and cache in another folder |
-| `node server.js --test-root=D:\wc-fixtures` | Points every cleanup location at a test folder; the scheduled task is never changed and updates are not checked |
+| `node server.js --test-root=D:\wc-fixtures` | Points every cleanup location at a test folder; the scheduled task is never changed, updates are not checked and winget is never run (see [Update center test files](#update-center-test-files)) |
 | `node server.js --devtools` | Opens the window with the WebView2 developer tools (F12) and browser shortcuts |
 | `WINCLEANER_UPDATE_FEED=<url>` | Environment variable: checks this URL instead of GitHub's latest release, to test updates |
 | `npm run build:release` | Builds WinCleaner.exe, the portable ZIP, the installer and `SHA256SUMS.txt` into `dist/` |
 | `node scripts/build-icons.js` | Rebuilds `ui/icons.svg` from lucide-static (needs internet) |
 | `node scripts/generate-sounds.js` | Renders the files in `sounds/` again |
+| `npm run test:winget` | Tests the winget table parser and exit codes |
 
 `npm run build:release` runs on Windows with x64 Node.js 25.5 or newer. WinCleaner.exe is a [Node.js single executable application](https://nodejs.org/api/single-executable-applications.html): a copy of the Node.js runtime that builds it, with `server.js` inside; it loads `lib/` from its folder. The first build downloads into `build/.tools`: [rcedit](https://github.com/electron/rcedit) 2.0.0, which sets the icon and version info of WinCleaner.exe; the [WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) for the window; Microsoft's WebView2 Runtime installer, which Setup runs on PCs without the runtime; and the [Inno Setup](https://jrsoftware.org/isinfo.php) 7.1.1 compiler.
 
 To publish an update, raise `version` in `package.json`, run `npm run build:release` and attach `WinCleaner-Setup-<version>.exe`, `WinCleaner-<version>-portable-win-x64.zip` and `SHA256SUMS.txt` to a GitHub release tagged `v<version>`. Installed and portable copies pick it up the next time they open.
+
+### Update center test files
+
+With `--test-root`, files in `<test-root>\winget\` stand in for winget, and nothing is installed:
+
+| File | Stands in for |
+| --- | --- |
+| `version.txt` | `winget --version`, for example `v1.12.460`. Without it, winget counts as not installed; below 1.6, as outdated |
+| `upgrade.txt` | The output of `winget upgrade`; empty or missing means no updates |
+| `upgrade-unknown.txt` | The output with **Include apps with unknown versions** on |
+| `check-exit.txt` | An exit code, such as `0x80072EE7`, that makes the check fail |
+| `export.json` | The output of `winget export`, which has the full ids that `winget upgrade` shortened with "…" |
+| `results.json` | How each pretend update ends: `{ "<id>": { "exit": "0x8A150101", "mb": 80, "approval": 2, "stall": true } }`, with `"*"` for the rest. `approval` is in seconds; `stall` makes the installer stop making progress |
 
 ## License
 

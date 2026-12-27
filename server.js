@@ -98,6 +98,9 @@ const SCHEDULE_TYPES = ["logon_and_daily", "logon", "daily", "hourly_4"];
 const SOUND_STYLES = ["glass", "marimba", "bubble"];
 const SOUND_EVENTS = ["scan", "clean", "done", "error"];
 const BROWSER_ITEMS = ["cache", "codeCache"];
+// Update center rules are saved per package: "<winget source>:<package id>".
+const PKG_KEY_RE = /^[A-Za-z0-9._-]{1,64}:[^\s\\/:*?"<>|\u0000-\u001f]{1,256}$/;
+const UPD_RULES_MAX = 500;
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -122,6 +125,9 @@ const DEFAULT_CONFIG = {
   sounds: { enabled: true, volume: 0.6, style: "glass", events: { scan: true, clean: true, done: true, error: true } },
   // Apps added in Installed apps: { "<id>": { name, enabled, categories: { cache, logs, crash, temp } } }
   apps: {},
+  // Update center. skipped: { "<key>": { version, name, at } } hides one version of a package;
+  // ignored: { "<key>": { name, at } } hides the package until it is restored.
+  appUpdates: { autoCheck: true, includeUnknown: false, adminOffer: true, skipped: {}, ignored: {} },
 };
 
 // Only for a source copy that could not build its desktop window: browsers that can show
@@ -366,6 +372,20 @@ function cleanConfig(raw) {
       cfg.apps[id] = { name: typeof v.name === "string" ? v.name.slice(0, 200) : "", enabled: v.enabled !== false, categories };
     }
   }
+  const au = isPlainObject(src.appUpdates) ? src.appUpdates : {};
+  cfg.appUpdates.autoCheck = bool(au.autoCheck, cfg.appUpdates.autoCheck);
+  cfg.appUpdates.includeUnknown = bool(au.includeUnknown, cfg.appUpdates.includeUnknown);
+  cfg.appUpdates.adminOffer = bool(au.adminOffer, cfg.appUpdates.adminOffer);
+  // A rule saved as null was restored in Update center.
+  for (const kind of ["skipped", "ignored"]) {
+    const rules = isPlainObject(au[kind]) ? au[kind] : {};
+    const out = cfg.appUpdates[kind];
+    for (const [key, e] of Object.entries(rules)) {
+      if (Object.keys(out).length >= UPD_RULES_MAX) break;
+      if (!PKG_KEY_RE.test(key) || !(kind === "skipped" ? validSkipEntry(e) : validIgnoreEntry(e))) continue;
+      out[key] = { ...(kind === "skipped" ? { version: e.version } : {}), name: e.name || "", at: e.at || 0 };
+    }
+  }
   return cfg;
 }
 
@@ -383,6 +403,25 @@ function validAppEntry(e) {
     })
   );
 }
+
+/** An Update center rule: name and time are optional, a skipped version needs its version. */
+function validRuleEntry(e, needVersion) {
+  return (
+    isPlainObject(e) &&
+    (!needVersion || (typeof e.version === "string" && e.version.length > 0)) &&
+    Object.entries(e).every(([k, x]) => {
+      if (k === "version") return needVersion && typeof x === "string" && x.length > 0 && x.length <= 128;
+      if (k === "name") return typeof x === "string" && x.length <= 200;
+      if (k === "at") return typeof x === "number" && Number.isFinite(x) && x >= 0;
+      return false;
+    })
+  );
+}
+
+const validSkipEntry = (e) => validRuleEntry(e, true);
+const validIgnoreEntry = (e) => validRuleEntry(e, false);
+const ruleMap = (v, entryOk) =>
+  isPlainObject(v) && Object.keys(v).length <= UPD_RULES_MAX && Object.entries(v).every(([k, e]) => PKG_KEY_RE.test(k) && (e === null || entryOk(e)));
 
 /** Rejects settings the UI never sends, instead of saving values the engine would misread. */
 function validatePatch(patch) {
@@ -413,6 +452,16 @@ function validatePatch(patch) {
         break;
       case "apps":
         ok = isPlainObject(v) && Object.entries(v).every(([id, e]) => APP_ID_RE.test(id) && (e === null || validAppEntry(e)));
+        break;
+      case "appUpdates":
+        ok =
+          isPlainObject(v) &&
+          Object.entries(v).every(([k, x]) => {
+            if (k === "autoCheck" || k === "includeUnknown" || k === "adminOffer") return typeof x === "boolean";
+            if (k === "skipped") return ruleMap(x, validSkipEntry);
+            if (k === "ignored") return ruleMap(x, validIgnoreEntry);
+            return false;
+          });
         break;
       case "sounds":
         ok =
@@ -759,6 +808,8 @@ function loadAppsCache() {
     inventory: ok && Array.isArray(data.inventory) ? data.inventory.filter((a) => isPlainObject(a) && APP_ID_RE.test(String(a.id))) : [],
     results: ok && isPlainObject(data.results) ? data.results : {},
     scannedAt: ok && typeof data.scannedAt === "number" ? data.scannedAt : 0,
+    // When the app list itself was read; an inventory-only check updates only this.
+    inventoryAt: ok && typeof data.inventoryAt === "number" ? data.inventoryAt : mtime,
     mtime,
   };
   return appsCache;
@@ -769,7 +820,7 @@ function saveAppsCache() {
   if (!c) return;
   try {
     fs.mkdirSync(CACHE_DIR, { recursive: true });
-    writeFileAtomic(APPS_CACHE_PATH, JSON.stringify({ version: 1, scannedAt: c.scannedAt, inventory: c.inventory, results: c.results }));
+    writeFileAtomic(APPS_CACHE_PATH, JSON.stringify({ version: 1, scannedAt: c.scannedAt, inventoryAt: c.inventoryAt, inventory: c.inventory, results: c.results }));
     c.mtime = fs.statSync(APPS_CACHE_PATH).mtimeMs;
   } catch {
     /* the next check writes it again */
@@ -785,6 +836,7 @@ function addAppsLine(scan, line) {
   const c = appsCache;
   if (obj.type === "inventory" && Array.isArray(obj.apps)) {
     c.inventory = obj.apps.filter((a) => isPlainObject(a) && APP_ID_RE.test(String(a.id)));
+    c.inventoryAt = Date.now();
     const ids = new Set(c.inventory.map((a) => a.id));
     for (const id of Object.keys(c.results)) if (!ids.has(id)) delete c.results[id];
     scan.total = scan.appIds.length ? scan.appIds.filter((id) => ids.has(id)).length : c.inventory.length;
@@ -814,17 +866,21 @@ function finishAppsScan(scan, code) {
   clearTimeout(scan.stopTimer);
   scan.proc = null;
   removeStopFile(scan.scanId);
-  if (!scan.appIds.length && scan.state === "completed") appsCache.scannedAt = Date.now();
+  if (!scan.appIds.length && !scan.inventoryOnly && scan.state === "completed") appsCache.scannedAt = Date.now();
   saveAppsCache();
 }
 
-/** Checks every installed app, or only appIds; firstAppId is measured first. */
-function startAppsScan(appIds, firstAppId) {
+/**
+ * Checks every installed app, or only appIds; firstAppId is measured first. inventoryOnly lists
+ * the apps without measuring their folders: Update center only needs their names and icons.
+ */
+function startAppsScan(appIds, firstAppId, { inventoryOnly = false } = {}) {
   loadAppsCache();
   const scanId = `apps-${makeRunId()}`;
   const extra = ["-Action", "apps", "-RunId", scanId, "-Stream"];
-  if (appIds.length) extra.push("-AppIds", appIds.join(","));
-  if (firstAppId) extra.push("-FirstAppId", firstAppId);
+  if (inventoryOnly) extra.push("-InventoryOnly");
+  else if (appIds.length) extra.push("-AppIds", appIds.join(","));
+  if (firstAppId && !inventoryOnly) extra.push("-FirstAppId", firstAppId);
   const proc = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", ...engineArgs(extra)], {
     windowsHide: true,
   });
@@ -837,6 +893,7 @@ function startAppsScan(appIds, firstAppId) {
     finished: false,
     startedAt: Date.now(),
     appIds,
+    inventoryOnly,
     total: appIds.length,
     checked: 0,
     error: null,
@@ -888,6 +945,7 @@ function appsScanInfo(scan) {
     state: scan.state,
     finished: scan.finished,
     appIds: scan.appIds,
+    inventoryOnly: !!scan.inventoryOnly,
     total: scan.total,
     checked: scan.checked,
     startedAt: scan.startedAt,
@@ -988,8 +1046,9 @@ async function startWorker() {
   if (TEST_ROOT) args.push(`--test-root=${TEST_ROOT}`);
 
   if (TEST_ROOT && process.env.WINCLEANER_FAKE_ELEVATION === "1") {
-    // Test fixtures only: start the worker without UAC to exercise the forwarding.
-    spawn(process.execPath, args, { windowsHide: true, stdio: "ignore" });
+    // Test fixtures only: start the worker without UAC to exercise the forwarding. Detached, like
+    // the elevated worker, so it outlives this process: Node ends attached children with it.
+    spawn(process.execPath, args, { windowsHide: true, stdio: "ignore", detached: true }).unref();
   } else {
     const script =
       "$ErrorActionPreference = 'Stop'; " +
@@ -1065,8 +1124,38 @@ let shuttingDown = false;
 // The process showing WinCleaner's window, so a second start can bring it to the front.
 let windowPid = 0;
 let windowChild = null;
+// The window's address: WinCleaner opens a new window with it while app updates finish after
+// the window was closed and WinCleaner is started again.
+let appUrl = "";
+let relaunchedAt = 0;
 let workerTouched = false;
 const pendingEvents = [];
+
+/**
+ * WinCleaner opened without its folders, for example from inside the ZIP, which extracts only
+ * WinCleaner.exe: says so and quits. Runs before lib/ is loaded below, which would fail first,
+ * and silently, since WinCleaner.exe has no console.
+ */
+function reportMissingFiles() {
+  const needed = [path.join(UI_DIR, "index.html"), ENGINE_PATH, ...["updater.js", "winget.js", "app-updates.js"].map((f) => path.join(BASE_DIR, "lib", f))];
+  if (IS_PACKAGED) needed.push(WINDOW_EXE);
+  if (needed.every((f) => fs.existsSync(f))) return false;
+  const text =
+    `WinCleaner cannot find its ui, scripts, lib and window folders in:\n${BASE_DIR}\n\n` +
+    "If you opened WinCleaner from inside the ZIP, extract the whole ZIP first and open WinCleaner.exe from the extracted folder.";
+  const script = `Add-Type -AssemblyName PresentationFramework; [void][System.Windows.MessageBox]::Show(${psQuote(text)}, 'WinCleaner', 'OK', 'Warning')`;
+  try {
+    execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], {
+      windowsHide: true,
+      stdio: "ignore",
+    });
+  } catch {
+    // The message could not be shown; WinCleaner still quits.
+  }
+  return true;
+}
+// The elevated worker starts from the same folder; WinCleaner-updater.exe loads lib/ from the copy it updates.
+if (!WORKER && !APPLY_UPDATE && reportMissingFiles()) process.exit(1);
 
 const updater = localRequire("./lib/updater.js").createUpdater({
   version: VERSION,
@@ -1080,6 +1169,28 @@ const updater = localRequire("./lib/updater.js").createUpdater({
   log: (text) => console.log(text),
 });
 
+// Update center: winget app updates. In Admin mode the elevated worker runs them, because the
+// API below the worker proxy is forwarded to it.
+const appUpdates = localRequire("./lib/app-updates.js").createAppUpdates({
+  winget: localRequire("./lib/winget.js").createWinget({ testRoot: TEST_ROOT, log: (text) => console.log(text) }),
+  dataDir: DATA_DIR,
+  cacheDir: CACHE_DIR,
+  isAdmin: () => WORKER || !!(lastDetect && lastDetect.isAdmin),
+  settings: () => readConfig().appUpdates,
+  log: (text) => console.log(text),
+});
+
+/** A queue runs here, or in another WinCleaner process whose window closed (Admin mode). */
+const updatesActive = () => appUpdates.busy() || !!appUpdates.background();
+
+/** An Update center queue runs here, in another WinCleaner process, or in the elevated worker. */
+async function updatesBusy() {
+  if (updatesActive()) return true;
+  if (WORKER || !upstream) return false;
+  const d = await requestJson(upstream.port, upstream.token, "GET", "/api/app-updates", undefined, 1500).catch(() => null);
+  return !!(d && d.updates && d.updates.busy);
+}
+
 /** Installs a downloaded update; with relaunch WinCleaner opens again afterwards. */
 function startUpdate(relaunch) {
   return updater.install({ relaunch, waitPids: [process.pid, windowPid] });
@@ -1092,6 +1203,8 @@ function queueEvent(evt) {
 
 function writeInstanceFile() {
   try {
+    // A new --data-dir folder does not exist yet when WinCleaner starts.
+    fs.mkdirSync(DATA_DIR, { recursive: true });
     writeFileAtomic(INSTANCE_PATH, JSON.stringify({ pid: process.pid, port: PORT, token: TOKEN, windowPid }));
   } catch {
     /* single-instance hand-off is best effort */
@@ -1109,11 +1222,12 @@ function removeInstanceFile() {
   }
 }
 
-function shutdown() {
+function shutdown({ deferUpdate = false } = {}) {
   if (shuttingDown) return;
   shuttingDown = true;
   // A downloaded update is installed when WinCleaner closes, unless automatic updates are off.
-  if (!WORKER && updater.isReady() && readConfig().autoUpdate) {
+  // deferUpdate: app updates still run in another process, so it waits for the next close.
+  if (!WORKER && !deferUpdate && updater.isReady() && readConfig().autoUpdate) {
     try {
       startUpdate(false);
     } catch (e) {
@@ -1122,6 +1236,7 @@ function shutdown() {
   }
   removeInstanceFile();
   killAppsScan();
+  appUpdates.kill();
   if (upstream) requestJson(upstream.port, upstream.token, "POST", "/api/worker/exit", {}, 1500).catch(() => {});
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 800);
@@ -1132,7 +1247,7 @@ function shutdown() {
 function scheduleShutdown(delay = 2500) {
   if (WORKER) return;
   if (shutdownTimer) clearTimeout(shutdownTimer);
-  shutdownTimer = setTimeout(() => {
+  shutdownTimer = setTimeout(async () => {
     shutdownTimer = null;
     if (lastBeat > closeRequestedAt) return;
     // Closing the window never interrupts a cleanup; exit once it has finished.
@@ -1140,7 +1255,17 @@ function scheduleShutdown(delay = 2500) {
       scheduleShutdown(3000);
       return;
     }
-    shutdown();
+    // Nor an app update: the installer running now finishes and the apps after it are cancelled.
+    if (appUpdates.busy()) {
+      appUpdates.closeSoon();
+      scheduleShutdown(3000);
+      return;
+    }
+    // While the Admin mode worker or another WinCleaner still installs apps, replacing
+    // WinCleaner's files would cut them off, so its own update waits for the next close.
+    const deferUpdate = !WORKER && updater.isReady() ? await updatesBusy() : false;
+    if (lastBeat > closeRequestedAt || shutdownTimer) return;
+    shutdown({ deferUpdate });
   }, delay);
 }
 
@@ -1151,8 +1276,14 @@ function workerExit() {
     setTimeout(workerExit, 2000);
     return;
   }
+  if (appUpdates.busy()) {
+    appUpdates.closeSoon();
+    setTimeout(workerExit, 3000);
+    return;
+  }
   workerExiting = true;
   killAppsScan();
+  appUpdates.kill();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 800);
 }
@@ -1230,6 +1361,10 @@ async function handleApi(req, res, url) {
       sendJson(res, 409, { ok: false, error: "Wait for the current run to finish.", update: updater.state() });
       return true;
     }
+    if (await updatesBusy()) {
+      sendJson(res, 409, { ok: false, error: "Wait for the app updates to finish.", update: updater.state() });
+      return true;
+    }
     let started = false;
     try {
       started = startUpdate(true);
@@ -1257,6 +1392,11 @@ async function handleApi(req, res, url) {
   if (method === "POST" && p === "/api/focus") {
     const body = await readBody(req);
     queueEvent({ type: "focus", openRun: RUN_ID_RE.test(String(body.openRun || "")) ? body.openRun : "" });
+    // The window was closed while app updates finish: this start opens it again, on Update center.
+    if (!WORKER && appUrl && !windowChild && closeRequestedAt > lastBeat && appUpdates.busy() && Date.now() - relaunchedAt > 15000) {
+      relaunchedAt = Date.now();
+      launchWindow(`${appUrl.split("#")[0]}#view=updates`);
+    }
     sendJson(res, 200, { ok: true, windowPid });
     return true;
   }
@@ -1270,14 +1410,27 @@ async function handleApi(req, res, url) {
       sendJson(res, 409, { ok: false, error: "Wait for the current run to finish." });
       return true;
     }
-    // From now on the worker answers; an app check here would go unseen.
+    if (updatesActive()) {
+      sendJson(res, 409, { ok: false, error: "Wait for the app updates to finish." });
+      return true;
+    }
+    // From now on the worker answers; an app check or update check here would go unseen.
     stopAppsScan(appsScan);
+    appUpdates.stopCheck();
     try {
       await elevate();
       sendJson(res, 200, { ok: true });
     } catch (e) {
       sendJson(res, e.status || 500, { ok: false, error: e.message });
     }
+    return true;
+  }
+
+  // App Installer, which brings winget, in the Microsoft Store app. Opened by this process even
+  // in Admin mode, so the Store does not start elevated.
+  if (method === "POST" && p === "/api/app-updates/get-winget") {
+    spawn("explorer.exe", ["ms-windows-store://pdp/?ProductId=9NBLGGH4NNS1"], { detached: true, stdio: "ignore" }).unref();
+    sendJson(res, 200, { ok: true });
     return true;
   }
 
@@ -1330,6 +1483,11 @@ async function handleApi(req, res, url) {
       sendJson(res, 409, { ok: false, error: "A cleanup run is already in progress.", run: runInfo(current) });
       return true;
     }
+    // Cleaning could delete installers winget is using; scans only read and stay allowed.
+    if (action !== "scan" && updatesActive()) {
+      sendJson(res, 409, { ok: false, error: "Wait for the app updates to finish." });
+      return true;
+    }
     const run = startRun(action, {
       silent: action !== "reset" && body.silent === true,
       confirmRecycleBin: body.confirmRecycleBin === true,
@@ -1350,7 +1508,14 @@ async function handleApi(req, res, url) {
 
   if (method === "GET" && p === "/api/apps") {
     const c = loadAppsCache();
-    sendJson(res, 200, { ok: true, inventory: c.inventory, results: c.results, scannedAt: c.scannedAt || null, scan: appsScanInfo(appsScan) });
+    sendJson(res, 200, {
+      ok: true,
+      inventory: c.inventory,
+      results: c.results,
+      scannedAt: c.scannedAt || null,
+      inventoryAt: c.inventoryAt || null,
+      scan: appsScanInfo(appsScan),
+    });
     return true;
   }
 
@@ -1379,7 +1544,8 @@ async function handleApi(req, res, url) {
       return true;
     }
     const first = typeof body.firstAppId === "string" && APP_ID_RE.test(body.firstAppId) ? body.firstAppId : "";
-    sendJson(res, 200, { ok: true, scan: appsScanInfo(startAppsScan(ids, first)) });
+    const inventoryOnly = body.inventoryOnly === true && !ids.length;
+    sendJson(res, 200, { ok: true, scan: appsScanInfo(startAppsScan(ids, first, { inventoryOnly })) });
     return true;
   }
 
@@ -1393,6 +1559,55 @@ async function handleApi(req, res, url) {
     sendJson(res, 200, { ok: true, scan: appsScanInfo(appsScan) });
     return true;
   }
+
+  // Update center: the snapshot is polled while a check or an update queue runs.
+  if (method === "GET" && p === "/api/app-updates") {
+    sendJson(res, 200, { ok: true, updates: appUpdates.state() });
+    return true;
+  }
+
+  if (method === "POST" && p === "/api/app-updates/check") {
+    const body = await readBody(req);
+    try {
+      // "auto" is the check when the window opens; it is skipped when the last one is recent.
+      appUpdates.check({ reason: body.reason === "auto" ? "auto" : "user" }).catch(() => {});
+      sendJson(res, 200, { ok: true, updates: appUpdates.state() });
+    } catch (e) {
+      sendJson(res, e.status || 500, { ok: false, error: e.message, updates: appUpdates.state() });
+    }
+    return true;
+  }
+
+  if (method === "POST" && p === "/api/app-updates/install") {
+    const body = await readBody(req);
+    if (current && !current.finished && current.action !== "scan") {
+      sendJson(res, 409, { ok: false, error: "Wait for the current run to finish.", updates: appUpdates.state() });
+      return true;
+    }
+    try {
+      sendJson(res, 200, { ok: true, updates: appUpdates.install(body.keys) });
+    } catch (e) {
+      sendJson(res, e.status || 500, { ok: false, error: e.message, updates: appUpdates.state() });
+    }
+    return true;
+  }
+
+  if (method === "POST" && p === "/api/app-updates/stop") {
+    const body = await readBody(req);
+    const sessionId = typeof body.sessionId === "string" && RUN_ID_RE.test(body.sessionId) ? body.sessionId : "";
+    try {
+      sendJson(res, 200, { ok: true, updates: appUpdates.stop(sessionId, { force: body.force === true }) });
+    } catch (e) {
+      sendJson(res, e.status || 500, { ok: false, error: e.message, updates: appUpdates.state() });
+    }
+    return true;
+  }
+
+  if (method === "GET" && p === "/api/app-updates/history") {
+    sendJson(res, 200, { ok: true, history: appUpdates.history() });
+    return true;
+  }
+
 
   if (method === "POST" && p === "/api/run/stop") {
     const body = await readBody(req);
@@ -1753,28 +1968,10 @@ async function launchWindow(url) {
   });
 }
 
-/** WinCleaner opened without its folders, for example from inside the ZIP: says so and quits. */
-async function reportMissingFiles() {
-  const needed = [path.join(UI_DIR, "index.html"), ENGINE_PATH, path.join(BASE_DIR, "lib", "updater.js")];
-  if (IS_PACKAGED) needed.push(WINDOW_EXE);
-  if (needed.every((f) => fs.existsSync(f))) return false;
-  const text =
-    `WinCleaner cannot find its ui, scripts, lib and window folders in:\n${BASE_DIR}\n\n` +
-    "If you opened WinCleaner from inside the ZIP, extract the whole ZIP first and open WinCleaner.exe from the extracted folder.";
-  await runPowerShellScript(
-    `Add-Type -AssemblyName PresentationFramework; [void][System.Windows.MessageBox]::Show(${psQuote(text)}, 'WinCleaner', 'OK', 'Warning')`
-  ).catch(() => {});
-  return true;
-}
-
 async function main() {
   if (APPLY_UPDATE) {
     await localRequire("./lib/updater.js").applyPortableUpdate(ARGS);
     process.exit(0);
-    return;
-  }
-  if (!WORKER && (await reportMissingFiles())) {
-    process.exit(1);
     return;
   }
   const openRun = WORKER ? "" : takeOpenRequest() || (RUN_ID_RE.test(OPEN_RUN_ARG) ? OPEN_RUN_ARG : "");
@@ -1803,6 +2000,7 @@ async function main() {
       return;
     }
     writeInstanceFile();
+    appUrl = url;
     launchWindow(url);
     // The window never arrived: do not linger in the background.
     setTimeout(() => {

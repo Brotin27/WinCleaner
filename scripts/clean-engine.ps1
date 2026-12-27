@@ -28,6 +28,7 @@ param(
     [string]$AppIds = "",
     [string]$FirstAppId = "",
     [switch]$ConfirmReset,
+    [switch]$InventoryOnly,
     [string]$DataDir = "",
     [string]$TestRoot = ""
 )
@@ -2403,7 +2404,9 @@ if ($Action -eq "apps") {
         Write-Line (ConvertTo-Body ([ordered]@{ type = "inventory"; count = $inventory.Count; apps = $inventory }))
         $order = @($apps)
         if ($FirstAppId) { $order = @($apps | Where-Object { $_.id -eq $FirstAppId }) + @($apps | Where-Object { $_.id -ne $FirstAppId }) }
-        $running = Get-RunningSet
+        # -InventoryOnly: Update center needs the app list and the icons, not the folder sizes.
+        if ($InventoryOnly) { $order = @() }
+        $running = $(if ($order.Count) { Get-RunningSet } else { $null })
         foreach ($a in $order) {
             if (Test-StopRequested) { break }
             if ($only.Count -and -not $only.ContainsKey($a.id)) { continue }
@@ -2433,6 +2436,14 @@ function Get-OwnDirs {
     # Test fixtures may live inside the source folder; their data folder still counts.
     $dirs = @($DataDir)
     if (-not ($TestRoot -and (Test-PathInside $TestRoot $BaseDir))) { $dirs += $BaseDir }
+    # While Update center installs app updates, winget's downloads and installers in
+    # %TEMP%\WinGet stay. cache\app-updates.lock names the WinCleaner process running them and
+    # is rewritten every 15 seconds; a lock without a beat for 2 minutes is left over.
+    $updLock = Read-JsonFile (Join-Path $DataDir "cache\app-updates.lock")
+    $beat = if ($updLock -and $updLock.beatAt) { [int64]$updLock.beatAt } elseif ($updLock) { [int64]$updLock.startedAt } else { 0 }
+    if ($updLock -and $updLock.pid -and ((Get-NowMs) - $beat) -lt 120000 -and (Get-Process -Id ([int]$updLock.pid) -ErrorAction SilentlyContinue)) {
+        $dirs += (Join-Path ([System.IO.Path]::GetTempPath()) "WinGet")
+    }
     foreach ($d in $dirs) {
         if (-not $d) { continue }
         try { $full = [System.IO.Path]::GetFullPath($d).TrimEnd('\') } catch { continue }

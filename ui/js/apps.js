@@ -53,7 +53,7 @@ function kvHTML(rows, wrapKeys) {
 
 /**
  * ctx: S (shared state), sheets, notify, openLocation(key), startReset(appId, app),
- * enableAdmin(), locationsChanged(), isBusy().
+ * enableAdmin(), locationsChanged(), isBusy() returning why app data can't be reset now, or "".
  */
 export function createInstalledApps(ctx) {
   const { S, sheets, notify } = ctx;
@@ -145,7 +145,9 @@ export function createInstalledApps(ctx) {
     let h;
     if (scanning()) {
       const one = sc.appIds.length === 1 ? A.byId.get(sc.appIds[0]) : null;
-      if (one) h = `<span class="spin mini"></span>Checking ${esc(one.name)}`;
+      // Update center reads the app list for its icons; no folders are measured.
+      if (sc.inventoryOnly) h = '<span class="spin mini"></span>Updating the app list';
+      else if (one) h = `<span class="spin mini"></span>Checking ${esc(one.name)}`;
       else if (!sc.total) h = '<span class="spin mini"></span>Finding installed apps';
       else h = `<span class="spin mini"></span>Checking apps<b class="tnum">${fmt(sc.checked)} of ${fmt(sc.total)}</b>`;
     } else if (A.loadError) {
@@ -525,6 +527,7 @@ export function createInstalledApps(ctx) {
       finished: false,
       state: "running",
       appIds: info.appIds || [],
+      inventoryOnly: !!info.inventoryOnly,
       total: info.total || 0,
       checked: 0,
       stopRequested: false,
@@ -574,7 +577,8 @@ export function createInstalledApps(ctx) {
     scan.state = state;
     const was = A.checking;
     A.checking = null;
-    if (!scan.appIds.length && state === "completed") A.scannedAt = Date.now();
+    // The app list scan for Update center icons measures nothing, so the sizes are not new.
+    if (!scan.appIds.length && !scan.inventoryOnly && state === "completed") A.scannedAt = Date.now();
     for (const f of scan.waiters) f();
     scan.waiters = [];
     if (dirty) {
@@ -587,6 +591,10 @@ export function createInstalledApps(ctx) {
     }
     if (state === "failed" && error) notify(error, "err");
     if (A.pending.size) setTimeout(() => requestCheck([]), 0);
+    // The app list is new, but the folder sizes are not: measure them while the view is open.
+    else if (scan.inventoryOnly && state === "completed" && S.view === "apps" && (!A.scannedAt || Date.now() - A.scannedAt > STALE_MS)) {
+      setTimeout(() => startScan([]), 0);
+    }
   }
 
   function applyLine(scan, l, dirty) {
@@ -811,9 +819,9 @@ export function createInstalledApps(ctx) {
     $("adRun").hidden = !r.running;
     $("adRun").textContent = RUNNING_NOTE(a.name);
     $("adList").innerHTML = dataFolders.map((f, i) => folderHTML(f, i, null, true)).join("");
-    const busy = ctx.isBusy();
-    $("adReset").disabled = busy || !info.count;
-    $("adWhy").textContent = busy ? "Wait for the current run to finish" : "";
+    const why = ctx.isBusy();
+    $("adReset").disabled = !!why || !info.count;
+    $("adWhy").textContent = why;
     sheets.open($("shAppData"), { initial: $("shAppData").querySelector("[data-close]") });
   }
 

@@ -2230,6 +2230,1113 @@ body {
   color: var(--label-secondary);
 }
 
+/* ------------------------------------------------------------------ update center view */
+
+/* Sidebar: the count sits on the icon's corner, so "Update center" keeps its full width. Its ring
+   is the item background: translucent hover and current fills are layered over the sidebar. */
+.sb-ic {
+  position: relative;
+}
+
+.sb-ic .spin.mini {
+  width: 15px;
+  height: 15px;
+  border-width: 2px;
+}
+
+.sb-badge {
+  position: absolute;
+  top: -6px;
+  right: -9px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  line-height: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--sidebar);
+}
+
+.sb-item:hover .sb-badge {
+  box-shadow: 0 0 0 2px var(--fill-quaternary), 0 0 0 2px var(--sidebar);
+}
+
+.sb-item[aria-current="page"] .sb-badge {
+  box-shadow: 0 0 0 2px var(--fill-secondary), 0 0 0 2px var(--sidebar);
+}
+
+/* Body 784 x 640 at the default window: bar 40, stage 144, then the list. */
+.uc {
+  --uc-stage-h: 144px;
+  --uc-ring-w: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.uc-bar {
+  height: 40px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.uc-tn {
+  margin-left: 2px;
+  color: var(--label-secondary);
+}
+
+.segc button:disabled {
+  color: var(--label-tertiary);
+}
+
+/* Stage: one fixed block whose content follows the update state. */
+
+.uc-stage {
+  position: relative;
+  height: var(--uc-stage-h);
+  flex: none;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bg-grouped-secondary);
+  overflow: hidden;
+}
+
+.uc-stage[data-mode="running"] {
+  box-shadow: inset 0 0 0 2px var(--accent-tint);
+}
+
+.uc-ring {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: none;
+}
+
+.uc-stage[data-mode="running"] .uc-ring {
+  display: grid;
+}
+
+#ucGl {
+  display: grid;
+  place-items: center;
+}
+
+.uc-st {
+  height: 100%;
+  min-width: 0;
+}
+
+.uc-stage[data-mode="running"] .uc-st {
+  padding-left: calc(var(--uc-ring-w) + 14px);
+}
+
+.uc-aside {
+  flex: none;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+.uc-acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.uc-acts .btn .i {
+  width: 15px;
+  height: 15px;
+}
+
+.uc-acts .plain {
+  height: 32px;
+  padding: 0 6px;
+  font-size: 15px;
+}
+
+/* Ready and finished: state line, the figure with its actions, then the app strip. */
+.uc-fig {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.uc-f1,
+.uc-f3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-secondary);
+}
+
+.uc-f1 {
+  height: 18px;
+}
+
+.uc-f3 {
+  height: 28px;
+}
+
+.uc-fs {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--label);
+  white-space: nowrap;
+}
+
+.uc-fs .i {
+  width: 15px;
+  height: 15px;
+}
+
+.uc-fs.acc .i,
+.uc-mi.acc {
+  color: var(--accent);
+}
+
+.uc-fs.ok .i {
+  color: var(--green);
+}
+
+.uc-fs.err .i {
+  color: var(--red);
+}
+
+.uc-fs.warn .i {
+  color: var(--orange);
+}
+
+.uc-f2 {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.uc-fn {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.uc-fn .n {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.uc-fn .u {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.uc-chips {
+  min-width: 0;
+  display: inline-flex;
+  gap: 14px;
+  margin-left: 10px;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--label-secondary);
+}
+
+.uc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.uc-fm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* App strip: 28 px icons overlapping by 6 px, each cut out of the stage. */
+.uc-strip {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.uc-si {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--bg-grouped-secondary);
+  box-shadow: 0 0 0 2px var(--bg-grouped-secondary);
+}
+
+.uc-si + .uc-si {
+  margin-left: -6px;
+}
+
+/* Result marks need the room the overlap would take. */
+.uc-strip.marks .uc-si + .uc-si {
+  margin-left: 5px;
+}
+
+.uc-si .aic.fb {
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.uc-sn {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.uc-mk {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--bg-grouped-secondary);
+}
+
+.uc-mk .i {
+  width: 9px;
+  height: 9px;
+  stroke-width: 3.2;
+}
+
+.uc-mk.ok {
+  background: var(--green);
+}
+
+.uc-mk.err {
+  background: var(--red);
+}
+
+.uc-mk.warn {
+  background: var(--orange);
+}
+
+.uc-mk.mute {
+  background: var(--label-tertiary);
+}
+
+/* The next app's icon on its way from the strip into the ring. */
+.uc-fly {
+  position: absolute;
+  z-index: 6;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* Messages: checking, up to date, winget missing or old, a failed check. */
+.uc-msg {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  column-gap: 14px;
+  align-items: center;
+}
+
+.uc-mi {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  color: var(--label-secondary);
+  background: var(--fill-quaternary);
+}
+
+.uc-mi.acc {
+  background: var(--accent-tint);
+}
+
+.uc-mi.ok {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 15%, transparent);
+}
+
+.uc-mi.err {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 13%, transparent);
+}
+
+.uc-mi .spin {
+  width: 20px;
+  height: 20px;
+  border-width: 2.5px;
+}
+
+.uc-mm {
+  min-width: 0;
+}
+
+.uc-mt {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uc-ms {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.uc-ma {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* Running: the app being installed beside its ring, then the queue progress. */
+.uc-run {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.uc-r1 {
+  height: var(--uc-ring-w);
+  display: flex;
+  gap: 16px;
+}
+
+.uc-rm {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.uc-rn {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uc-rv,
+.uc-rp {
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uc-rv {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--label-secondary);
+}
+
+.uc-rp {
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.uc-rp.warn {
+  color: var(--orange-text);
+}
+
+.uc-ra {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.btn.uc-end {
+  color: var(--red-text);
+}
+
+.uc-r2 {
+  height: 28px;
+  margin-left: calc(-1 * (var(--uc-ring-w) + 14px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+.uc-r2 .track {
+  min-width: 80px;
+}
+
+.uc-next {
+  margin-left: 8px;
+}
+
+/* List: header strip, then rows that scroll. */
+
+.uc-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.uc-tp {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.uc-lh {
+  height: 40px;
+  flex: none;
+  padding: 0 12px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-secondary);
+  box-shadow: inset 0 -0.5px 0 var(--separator);
+  white-space: nowrap;
+}
+
+.uc-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  cursor: pointer;
+}
+
+.uc-all .uc-cb {
+  margin: 0 2px;
+}
+
+.uc-lt {
+  flex: none;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.uc-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uc-note.w {
+  color: var(--orange-text);
+}
+
+.uc-lh-r {
+  flex: none;
+  margin-left: auto;
+}
+
+.uc-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.uc-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.uc-scroll::-webkit-scrollbar-thumb {
+  background: var(--fill);
+  border-radius: 4px;
+  border: 2px solid var(--bg-grouped-secondary);
+}
+
+.uc-grp {
+  height: 32px;
+  padding: 0 16px 6px;
+  display: flex;
+  align-items: flex-end;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.uc-row {
+  position: relative;
+  height: 64px;
+  display: grid;
+  grid-template-columns: 20px 32px minmax(0, 1fr) 248px 116px 28px;
+  column-gap: 12px;
+  align-items: center;
+  padding: 0 12px 0 16px;
+  transition: background-color 160ms var(--ease);
+}
+
+.uc-row + .uc-row::before,
+.uc-q + .uc-q::before,
+.uc-rule + .uc-rule::before,
+.uc-ht-row + .uc-ht-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 92px;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.uc-q + .uc-q::before {
+  left: 60px;
+}
+
+.uc-rule + .uc-rule::before {
+  left: 58px;
+}
+
+.uc-ht-row + .uc-ht-row::before {
+  left: 16px;
+}
+
+.uc-row:hover {
+  background: var(--fill-quaternary);
+}
+
+.uc-row.sel {
+  background: var(--accent-tint);
+}
+
+.uc-cb {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  justify-self: center;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.uc-cb:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.uc-id {
+  min-width: 0;
+}
+
+.uc-n {
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uc-m,
+.uc-m2 {
+  min-width: 0;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+.uc-m2 {
+  display: none;
+  gap: 5px;
+}
+
+.uc-pid {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uc-src {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.uc-src .i {
+  width: 13px;
+  height: 13px;
+}
+
+/* Versions: installed, an arrow, then available with its changed part in bold. */
+.uc-ver {
+  display: grid;
+  grid-template-columns: 110px 16px 110px;
+  column-gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.uc-v0,
+.uc-v1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uc-v0 {
+  color: var(--label-secondary);
+}
+
+.uc-ver .uc-v0 {
+  text-align: right;
+}
+
+.uc-v0 .u {
+  color: var(--label-tertiary);
+}
+
+.uc-v1 .c {
+  color: var(--label-secondary);
+}
+
+.uc-v1 b {
+  font-weight: 600;
+}
+
+.wc .uc-va {
+  width: 14px;
+  height: 14px;
+  justify-self: center;
+  color: var(--label-tertiary);
+}
+
+.uc-act {
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.uc-act .btn {
+  min-width: 76px;
+}
+
+.uc-res {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.uc-res .i {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+button.uc-res {
+  margin: -3px -5px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  transition: background-color 160ms var(--ease);
+}
+
+button.uc-res:hover {
+  background: var(--fill-quaternary);
+}
+
+.uc-res.ok {
+  color: var(--label-secondary);
+}
+
+.uc-res.ok .i {
+  color: var(--green);
+}
+
+.uc-res.err {
+  color: var(--red-text);
+}
+
+.uc-res.warn {
+  color: var(--orange-text);
+}
+
+.uc-res.mute {
+  font-weight: 400;
+  color: var(--label-tertiary);
+}
+
+.uc-res.live {
+  color: var(--accent-text);
+}
+
+.uc-more {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  color: var(--label-secondary);
+  transition: background-color 160ms var(--ease);
+}
+
+.uc-more:hover,
+.uc-more[aria-expanded="true"] {
+  background: var(--fill-tertiary);
+}
+
+.uc-empty {
+  position: absolute;
+  inset: 0;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-secondary);
+  text-align: center;
+}
+
+.uc-empty strong {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.uc-empty .btn {
+  margin-top: 4px;
+}
+
+/* Queue and saved sessions: one app per row with its result. */
+.uc-q {
+  position: relative;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px 12px 8px 16px;
+}
+
+.uc-q .uc-m {
+  gap: 6px;
+}
+
+.uc-qa {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-secondary);
+}
+
+.uc-qpos {
+  min-width: 24px;
+  text-align: right;
+  font-weight: 600;
+  color: var(--label-tertiary);
+}
+
+.uc-qr {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uc-qt {
+  min-width: 38px;
+  text-align: right;
+}
+
+.uc-back {
+  flex: none;
+  margin-left: -4px;
+}
+
+/* Recently updated: the Run history table, with its own columns. */
+.uc-ht {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 72px 64px 150px 16px;
+  column-gap: 12px;
+  align-items: center;
+  padding: 0 16px;
+}
+
+.uc-ht-head {
+  height: 40px;
+  flex: none;
+  font-size: 13px;
+  color: var(--label-secondary);
+  box-shadow: inset 0 -0.5px 0 var(--separator);
+}
+
+.uc-ht-row {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease);
+}
+
+.uc-ht-row:hover {
+  background: var(--fill-quaternary);
+}
+
+.uc-ht .r {
+  text-align: right;
+}
+
+.uc-ht .b {
+  font-weight: 600;
+}
+
+.uc-ht .err {
+  color: var(--red-text);
+}
+
+.uc-ht-res {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+/* Sheets */
+
+.uc-kvs {
+  margin: 16px 0 0;
+}
+
+.segc.uc-rtabs {
+  display: grid;
+  margin-bottom: 12px;
+}
+
+.uc-rules {
+  position: relative;
+  min-height: 220px;
+}
+
+.uc-rule {
+  position: relative;
+  min-height: 60px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px 14px;
+}
+
+.uc-rr {
+  max-width: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+.uc-rv1 {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.cf-icon.warn {
+  background: var(--orange);
+}
+
+/* Three answers of different length: the recommended one gets the most room. */
+.cf-btns.fit {
+  grid-template-columns: 0.7fr 1fr 1.2fr;
+}
+
+/* Row menu */
+
+.menu {
+  position: absolute;
+  z-index: 24;
+  min-width: 200px;
+  max-width: 300px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-notice);
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-i {
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-i:hover:not(:disabled),
+.wc .menu-i:focus-visible {
+  outline: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.menu-i:disabled {
+  color: var(--label-tertiary);
+}
+
+.menu-i.danger {
+  color: var(--red-text);
+}
+
+.menu-sep {
+  height: 0.5px;
+  margin: 5px 10px;
+  background: var(--separator);
+}
+
+/* The smallest window, 760 x 540: the versions move under the name, the stage gets shorter and
+   its app strips step aside. */
+@media (max-width: 900px) {
+  .uc {
+    --uc-stage-h: 120px;
+    --uc-ring-w: 48px;
+  }
+
+  .uc-ring {
+    transform: scale(0.75);
+    transform-origin: 0 0;
+  }
+
+  .uc-stage .uc-strip,
+  .uc-stage .uc-next,
+  .uc-rv,
+  .uc-acts [data-act="check"] .l,
+  .uc-tool-l {
+    display: none;
+  }
+
+  .uc-r1 {
+    height: 48px;
+  }
+
+  #ucSettings {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .uc-row {
+    height: 72px;
+    grid-template-columns: 20px 32px minmax(0, 1fr) 116px 28px;
+  }
+
+  .uc-row + .uc-row::before {
+    left: 92px;
+  }
+
+  .uc-ver,
+  .uc-row .uc-m {
+    display: none;
+  }
+
+  .uc-row .uc-m2 {
+    display: flex;
+  }
+
+  .uc-act .btn {
+    min-width: 0;
+  }
+
+  .uc-qr {
+    max-width: 120px;
+  }
+
+  .uc-ht {
+    grid-template-columns: minmax(0, 1fr) 40px 60px 48px 104px 16px;
+  }
+}
+
 /* ------------------------------------------------------------------ history view */
 
 .hist {

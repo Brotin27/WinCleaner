@@ -11,6 +11,7 @@ import { createSound } from "./sound.js";
 import { createSettings } from "./settings.js";
 import { createInstalledApps } from "./apps.js";
 import { createUpdates } from "./updates.js";
+import { createUpdateCenter } from "./update-center.js";
 import { CATS, CAT_NAME, appIconUrl, joinNames, recordPath, pathHTML, installIconFallback } from "./apps-model.js";
 
 const gsap = window.gsap;
@@ -23,7 +24,7 @@ const RING = 182.2;
 const STATE_SUFFIX = { stopped: ", stopped", failed: ", failed", interrupted: ", interrupted", running: ", in progress" };
 const STATE_LABEL = { running: "Running", stopped: "Stopped", failed: "Failed", interrupted: "Interrupted" };
 const STATE_DOT = { running: "var(--accent)", stopped: "var(--orange)", failed: "var(--red)", interrupted: "var(--label-tertiary)" };
-const VIEW_TITLES = { cleanup: "Cleanup", apps: "Installed apps", schedule: "Schedule", history: "Run history" };
+const VIEW_TITLES = { cleanup: "Cleanup", apps: "Installed apps", updates: "Update center", schedule: "Schedule", history: "Run history" };
 
 const S = {
   config: null,
@@ -1215,6 +1216,11 @@ function promote(run) {
 /** Starts a scan, a clean or an app data reset; returns the run, or null when none started. */
 async function startRun(action, { silent = false, appId = null } = {}) {
   if (starting || liveRunning() || S.mode === "saved") return null;
+  // Cleaning could delete the installers winget is using; scans only read.
+  if (action !== "scan" && uc.isBusy()) {
+    notify("Wait for the app updates to finish", "err");
+    return null;
+  }
   starting = true;
   try {
     const scan = S.scanRun;
@@ -1535,6 +1541,7 @@ function setNav(view) {
 function showView(view) {
   $("vMain").hidden = view !== "cleanup";
   $("vApps").hidden = view !== "apps";
+  $("vUpd").hidden = view !== "updates";
   $("vSched").hidden = view !== "schedule";
   $("vHist").hidden = view !== "history";
   $("pTitle").textContent = VIEW_TITLES[view];
@@ -1563,6 +1570,9 @@ function go(view) {
   } else if (view === "apps") {
     ia.show();
     el = $("vApps");
+  } else if (view === "updates") {
+    uc.show();
+    el = $("vUpd");
   } else if (view === "history") {
     renderHist();
     refreshHistory();
@@ -1593,6 +1603,7 @@ function updAdminTool() {
     ? "WinCleaner is running with administrator rights"
     : "Get administrator rights for Windows temp, Prefetch, Windows Update cache and protected app folders";
   ia.onAdminState();
+  uc.onAdminState();
 }
 
 function applyState(st) {
@@ -1621,17 +1632,30 @@ async function reloadState() {
   if (S.view === "cleanup") showCleanup();
   else if (S.view === "history") renderHist();
   else if (S.view === "apps") ia.render();
+  else if (S.view === "updates") uc.render();
   else settings.renderSchedule();
+  uc.reload();
   startRun("scan", { silent: true });
 }
 
 // The approval keeps this window as it is: the Installed apps search, selection, scroll
 // positions and unsaved categories stay, and only the folders it protected are checked again.
+// Resolves true once Admin mode is on.
+const ADMIN_ON_TEXT = {
+  apps: "Admin mode is on. Protected app folders are being checked again.",
+  updates: "Admin mode is on. The updates start now.",
+};
+
 async function enableAdmin({ from = "" } = {}) {
-  if (S.elevating || (S.detect && S.detect.isAdmin)) return;
+  if (S.detect && S.detect.isAdmin) return true;
+  if (S.elevating) return false;
   if (liveRunning()) {
     notify("Wait for the current run to finish", "err");
-    return;
+    return false;
+  }
+  if (uc.isBusy()) {
+    notify("Wait for the app updates to finish", "err");
+    return false;
   }
   S.elevating = true;
   updAdminTool();
@@ -1639,23 +1663,21 @@ async function enableAdmin({ from = "" } = {}) {
   try {
     if (S.scanRun && !S.scanRun.ended) await stopAndWait(S.scanRun);
     await ia.beforeElevate();
+    uc.beforeElevate();
     await api.enableAdmin();
     S.adminWorker = true;
     await reloadState();
     ok = true;
-    notify(
-      from === "apps"
-        ? "Admin mode is on. Protected app folders are being checked again."
-        : "Admin mode is on. Windows temp, Prefetch and Windows Update cache can be cleaned now.",
-      "ok"
-    );
+    notify(ADMIN_ON_TEXT[from] || "Admin mode is on. Windows temp, Prefetch and Windows Update cache can be cleaned now.", "ok");
   } catch (e) {
     notify(e.message, "err");
   } finally {
     S.elevating = false;
     updAdminTool();
     ia.afterElevate(ok);
+    uc.afterElevate(ok);
   }
+  return ok;
 }
 
 // ---------------------------------------------------------------- Installed apps
@@ -1730,6 +1752,9 @@ function removeApp(id) {
     });
 }
 
+// App data resets and WinCleaner's own restart wait for cleanup runs and for app updates.
+const busyReason = () => (uc.isBusy() ? "Wait for the app updates to finish" : liveRunning() || starting ? "Wait for the current run to finish" : "");
+
 const ia = createInstalledApps({
   S,
   sheets,
@@ -1738,10 +1763,25 @@ const ia = createInstalledApps({
   startReset,
   enableAdmin: () => enableAdmin({ from: "apps" }),
   locationsChanged: refreshLocations,
-  isBusy: () => liveRunning() || starting,
+  isBusy: busyReason,
 });
 
-const updates = createUpdates({ S, notify, go: (view) => go(view), isBusy: () => liveRunning() || starting });
+const uc = createUpdateCenter({
+  S,
+  sheets,
+  notify,
+  announce,
+  sound,
+  enableAdmin: (opts) => enableAdmin(opts),
+  isCleanupBusy: () => liveRunning() || starting,
+});
+
+const updates = createUpdates({
+  S,
+  notify,
+  go: (view) => go(view),
+  isBusy: busyReason,
+});
 
 /** A second launch (for example a click on the corner notification) asked to show a run. */
 async function openRunRequest(runId) {
@@ -1933,7 +1973,12 @@ async function load() {
     const entry = S.history.find((h) => h.runId === m[1]);
     history.replaceState(null, "", location.pathname);
     if (entry) openSaved(entry);
+  } else if (location.hash === "#view=updates") {
+    // Opened again while app updates finish.
+    history.replaceState(null, "", location.pathname);
+    go("updates");
   }
+  uc.init();
 }
 
 function init() {

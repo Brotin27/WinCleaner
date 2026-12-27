@@ -70,6 +70,7 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 ; Settings, run history, logs and caches that WinCleaner wrote while it ran.
 Type: files; Name: "{app}\config.json*"
 Type: files; Name: "{app}\history.json*"
+Type: files; Name: "{app}\app-updates-history.json*"
 Type: files; Name: "{app}\.wincleaner-instance.json*"
 Type: filesandordirs; Name: "{app}\logs"
 Type: filesandordirs; Name: "{app}\cache"

@@ -1,6 +1,7 @@
 // Animated location glyph in the detail header (GSAP).
 
 import { GLYPHS } from "./targets.js";
+import { esc } from "./format.js";
 
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -38,7 +39,7 @@ export function createGlyph(host) {
       current = "";
       host.style.color = "";
       host.innerHTML = src
-        ? `<img class="gl-app" src="${src}" alt="" width="32" height="32" decoding="async" data-fallback="gl-app fb">`
+        ? `<img class="gl-app" src="${esc(src)}" alt="" width="32" height="32" decoding="async" data-fallback="gl-app fb">`
         : '<span class="gl-app fb" aria-hidden="true"><svg class="i"><use href="#i-app-window"/></svg></span>';
     },
 
@@ -47,7 +48,8 @@ export function createGlyph(host) {
       if (state === current) return;
       current = state;
       const svg = host.querySelector("svg");
-      if (!svg) return;
+      // An app's own icon is an image, which has no svg to animate but still squashes.
+      if (!svg && kind !== "app") return;
       if (loop) loop.kill();
       loop = null;
       const a = animate && !RM;

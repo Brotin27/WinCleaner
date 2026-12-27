@@ -24,6 +24,9 @@
         <button class="sb-item" type="button" data-nav="apps">
           <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-app-window" /></svg></span><span>Installed apps</span>
         </button>
+        <button class="sb-item" type="button" data-nav="updates">
+          <span class="ic sb-ic"><svg class="i" id="ucNavI" aria-hidden="true"><use href="#i-circle-arrow-up" /></svg><span class="spin mini" id="ucNavSpin" hidden></span><span class="sb-badge tnum" id="ucBadge" aria-hidden="true" hidden></span></span><span>Update center</span><span class="sr-only" id="ucBadgeSr"></span>
+        </button>
         <button class="sb-item" type="button" data-nav="schedule">
           <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-calendar-clock" /></svg></span><span>Schedule</span>
         </button>
@@ -236,6 +239,37 @@
         </div>
       </div>
 
+      <!-- Update center -->
+      <div class="pane-body uc" id="vUpd" hidden>
+        <div class="uc-bar">
+          <div class="segc" id="ucTabs" role="tablist" aria-label="Update center">
+            <button type="button" role="tab" id="ucTabAvail" data-v="available" aria-selected="true" aria-controls="ucAvail">Available</button>
+            <button type="button" role="tab" id="ucTabQueue" data-v="queue" aria-selected="false" aria-controls="ucQueue" tabindex="-1">Queue</button>
+            <button type="button" role="tab" id="ucTabRecent" data-v="recent" aria-selected="false" aria-controls="ucRecent" tabindex="-1">Recently updated</button>
+          </div>
+          <button class="tool" id="ucSettings" type="button" aria-label="Update center settings">
+            <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-settings-2" /></svg></span><span class="uc-tool-l">Settings</span>
+          </button>
+        </div>
+
+        <section class="uc-stage" id="ucStage" data-mode="loading" aria-label="Update status">
+          <div class="gwrap uc-ring" aria-hidden="true">
+            <svg class="ringb" id="ucRingSvg" width="64" height="64" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="29" fill="none" stroke="var(--fill-tertiary)" stroke-width="3"></circle>
+              <circle id="ucArc" cx="32" cy="32" r="29" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="182.2" transform="rotate(-90 32 32)"></circle>
+            </svg>
+            <div id="ucGl"></div>
+          </div>
+          <div class="uc-st" id="ucSt"></div>
+        </section>
+
+        <section class="uc-panel list" aria-label="App updates">
+          <div class="uc-tp" id="ucAvail" role="tabpanel" aria-labelledby="ucTabAvail"></div>
+          <div class="uc-tp" id="ucQueue" role="tabpanel" aria-labelledby="ucTabQueue" hidden></div>
+          <div class="uc-tp" id="ucRecent" role="tabpanel" aria-labelledby="ucTabRecent" hidden></div>
+        </section>
+      </div>
+
       <!-- Schedule -->
       <div class="pane-body sched" id="vSched" hidden>
         <ul class="list">
@@ -333,6 +367,9 @@
       </div>
       <div class="sr-only" id="srStatus" role="status" aria-live="polite"></div>
     </main>
+
+    <!-- Row menu of Update center -->
+    <div class="menu" id="ucMenu" role="menu" hidden></div>
 
     <!-- Sheets -->
     <div class="scrim" id="scrim" hidden>
@@ -463,6 +500,90 @@
             <button class="btn btn-gray" type="button" data-choice="cancel">Cancel</button>
             <button class="btn btn-gray" type="button" data-choice="skip">Skip it</button>
             <button class="btn btn-danger" type="button" data-choice="empty">Empty</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Update center sheets -->
+      <div class="sheet" id="shUcSettings" role="dialog" aria-modal="true" aria-labelledby="shUcSettingsT" hidden>
+        <div class="sh-head"><span></span><h2 id="shUcSettingsT">Update center</h2><button class="sh-done" type="button" data-close>Done</button></div>
+        <div class="sh-body">
+          <ul class="list">
+            <li class="srow tall">
+              <div>
+                <div class="srow-title">Check when WinCleaner opens</div>
+                <div class="srow-sub">winget looks for app updates in the background</div>
+              </div>
+              <label class="switch"><input type="checkbox" role="switch" id="ucSetAuto" aria-label="Check when WinCleaner opens" /><span></span></label>
+            </li>
+            <li class="srow tall">
+              <div>
+                <div class="srow-title">Include apps with unknown versions</div>
+                <div class="srow-sub">Their version can’t be read, so they can show as available again after updating</div>
+              </div>
+              <label class="switch"><input type="checkbox" role="switch" id="ucSetUnknown" aria-label="Include apps with unknown versions" /><span></span></label>
+            </li>
+            <li class="srow tall">
+              <div>
+                <div class="srow-title">Offer Admin mode before updating several apps</div>
+                <div class="srow-sub">One approval for WinCleaner instead of one for each installer</div>
+              </div>
+              <label class="switch"><input type="checkbox" role="switch" id="ucSetAdmin" aria-label="Offer Admin mode before updating several apps" /><span></span></label>
+            </li>
+          </ul>
+          <dl class="list uc-kvs"><div class="kv"><dt>winget</dt><dd class="tnum" id="ucSetVer"></dd></div></dl>
+        </div>
+      </div>
+
+      <div class="sheet" id="shUcRules" role="dialog" aria-modal="true" aria-labelledby="shUcRulesT" hidden>
+        <div class="sh-head"><span></span><h2 id="shUcRulesT">Skipped and ignored</h2><button class="sh-done" type="button" data-close>Done</button></div>
+        <div class="sh-body">
+          <div class="segc uc-rtabs" id="ucRulesTabs" role="tablist" aria-label="Skipped and ignored">
+            <button type="button" role="tab" id="ucRtSkip" data-r="skipped" aria-selected="true" aria-controls="ucRulesList">Skipped versions</button>
+            <button type="button" role="tab" id="ucRtIgn" data-r="ignored" aria-selected="false" aria-controls="ucRulesList" tabindex="-1">Ignored apps</button>
+          </div>
+          <div class="list uc-rules" id="ucRulesList" role="tabpanel" aria-labelledby="ucRtSkip"></div>
+        </div>
+      </div>
+
+      <div class="sheet sm" id="shUcAdmin" role="alertdialog" aria-modal="true" aria-labelledby="ucAdminT" aria-describedby="ucAdminP" hidden>
+        <div class="cf-body">
+          <div class="cf-icon warn" style="margin-top:20px"><svg class="i" aria-hidden="true"><use href="#i-shield" /></svg></div>
+          <h2 id="ucAdminT">Update apps with Admin mode?</h2>
+          <p id="ucAdminP">Installers that need administrator rights can each show a Windows approval prompt. With Admin mode, you approve once for WinCleaner.</p>
+          <label class="cf-check"><input type="checkbox" id="ucAdminAsk" />Don’t ask again</label>
+          <div class="cf-btns fit">
+            <button class="btn btn-gray" type="button" data-choice="cancel">Cancel</button>
+            <button class="btn btn-gray" type="button" data-choice="without">Continue without</button>
+            <button class="btn btn-filled" type="button" data-choice="admin">Turn on Admin mode</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet sm" id="shUcItem" role="dialog" aria-modal="true" aria-labelledby="shUcItemT" hidden>
+        <div class="sh-head"><span></span><h2 id="shUcItemT">Update details</h2><button class="sh-done" type="button" data-close>Done</button></div>
+        <div class="sh-body">
+          <div class="rec-head">
+            <span id="ucItemIcon"></span>
+            <div style="min-width:0"><div class="rec-res" id="ucItemRes"></div><div class="rec-sub" id="ucItemSub"></div></div>
+          </div>
+          <dl class="list" id="ucItemKv" style="margin:0"></dl>
+          <div class="sh-actions">
+            <button class="btn btn-gray btn-sm" id="ucItemCopy" type="button"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-copy" /></svg></span>Copy details</button>
+            <button class="btn btn-gray btn-sm" id="ucItemOpen" type="button" hidden><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-folder-open" /></svg></span>Open install folder</button>
+            <button class="btn btn-filled btn-sm" id="ucItemRetry" type="button" hidden><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw" /></svg></span>Retry</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet sm" id="shUcEnd" role="alertdialog" aria-modal="true" aria-labelledby="ucEndT" aria-describedby="ucEndP" hidden>
+        <div class="cf-body">
+          <div class="cf-icon danger" style="margin-top:20px"><svg class="i" aria-hidden="true"><use href="#i-circle-stop" /></svg></div>
+          <h2 id="ucEndT">End the installer?</h2>
+          <p id="ucEndP">winget and the installer it started are stopped. The app can be left partly updated; updating it again usually repairs it.</p>
+          <div class="cf-btns two">
+            <button class="btn btn-gray" type="button" data-choice="cancel">Cancel</button>
+            <button class="btn btn-danger" type="button" data-choice="end">End installer</button>
           </div>
         </div>
       </div>
